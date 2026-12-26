@@ -44,20 +44,21 @@ const Said=({e,seat,brief})=>{const o=e[OWNER[e[0]]];return h("div",{className:"
 const FIGHT=["hit","step"];
 let sceneNo=0;
 const turnScene=g=>({id:++sceneNo,k:"turn",g});
-function hitScenes(from,to,ev){
+function diceScenes(from,to,ev){
   let was=from;
-  return ev.filter(e=>e[0]==="hit").map(e=>{
+  return ev.filter(e=>e[0]==="hit"||e[0]==="roll").map(e=>{
     const q=e[12],before=was;let g=to;
     if(from.b&&q&&q[2].length===from.b.u.length){g=clone(from);g.b.u.forEach((u,i)=>u.dmg=q[2][i]);if(g.b.u[q[0]])g.b.u[q[0]].done=1}
     was=g;
+    if(e[0]==="roll")return{id:++sceneNo,k:"roll",g:before,after:g,e};
     // the board shows the wounds only once the dice are rolled (after)
     return{id:++sceneNo,k:"hit",g:before,after:g,e,back:!!from.b&&g.w[from.b.side?from.b.d:from.b.a].o!==e[8]};
   });
 }
-// the player taps the dice to roll their own; those of the other side roll by themselves after a short pause; then the window closes with OK, or by itself after `pause` seconds (0: never)
+// in a battle the player taps the dice to roll their own (on the map the button was that tap: the die rolls at once); those of the other side roll by themselves after a short pause; then the window closes with OK, or by itself after `pause` seconds (0: never)
 const Blank=i=>h("svg",{key:i,viewBox:"0 0 30 30",className:"die","aria-hidden":true},h("rect",{x:1,y:1,width:28,height:28,rx:6}),h("text",{x:15,y:21.5,textAnchor:"middle"},"?"));
 function Scene({s,seat,ok,pause,reveal}){
-  const g=s.g,b=g.b,hit=s.k==="hit",own=hit&&s.e[8]===seat,btn=useRef(null),[phase,setPhase]=useState(hit?0:2),[,spin]=useState(0);// 0 to roll, 1 rolling, 2 result
+  const g=s.g,b=g.b,hit=s.k==="hit",die=s.k==="roll",own=(hit||die)&&s.e[hit?8:3]===seat,btn=useRef(null),[phase,setPhase]=useState(hit?0:die?own?1:0:2),[,spin]=useState(0);// 0 to roll, 1 rolling, 2 result
   useEffect(()=>{btn.current&&btn.current.focus({preventScroll:true})},[]);
   useEffect(()=>{
     if(phase===0&&!own){const t=setTimeout(()=>setPhase(1),1100);return()=>clearTimeout(t)}
@@ -65,7 +66,7 @@ function Scene({s,seat,ok,pause,reveal}){
     if(phase===2&&pause){const t=setTimeout(ok,pause*1000);return()=>clearTimeout(t)}
   },[phase]);
   const go=()=>phase===0?setPhase(1):phase===2?ok():undefined;
-  const box=(o,label,...x)=>h("div",{className:"veil mid",onClick:phase===2?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},phase===2||!own?"OK":tr("Lancer les dés","Roll the dice")),phase===2&&pause>0&&h("i",{className:"timer",style:{animationDuration:pause+"s"}})));
+  const box=(o,label,...x)=>h("div",{className:"veil mid",onClick:phase===2?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},phase===2||!own||die?"OK":tr("Lancer les dés","Roll the dice")),phase===2&&pause>0&&h("i",{className:"timer",style:{animationDuration:pause+"s"}})));
   if(hit){
     const[,name,a,t,need,rolls,hits,dead,o,sym,left,full]=s.e,title=s.back?tr("Riposte","Strikes back"):tr("Attaque","Attack");
     const card=(n,who)=>h("div",{className:"fighter",style:{"--who":COL[who]}},h("span",{className:"mini"},Pic(n)),h("b",null,nm(n)));
@@ -74,6 +75,12 @@ function Scene({s,seat,ok,pause,reveal}){
       h("p",{className:"soft"},rolls.length+tr(" dés. Chaque "," dice. Each ")+(need<6?need+tr(" ou plus"," or more"):"6")+tr(" est un coup réussi."," is a hit.")),
       phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
       phase<2?h("p",{className:"outcome soft"},phase?"…":own?tr("Touchez les dés pour les lancer.","Tap the dice to roll them."):name+tr(" lance les dés…"," rolls the dice…")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(dead.length>1?" : hors combat":" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full)));
+  }
+  if(die){
+    const[,name,v,o]=s.e,title=tr("Lancer du dé","Roll of the die");
+    return box(o,title,h("h2",null,h("span",null,title,h("small",null,Who(o===seat?tr("Vous","You"):name,o)))),
+      h("span",{className:"dice"},phase===2?Face(v,"ok pop"):phase?Face(1+Math.floor(Math.random()*g.cfg.die),"spin"):Blank(0)),
+      phase<2?h("p",{className:"outcome soft"},phase?"…":name+tr(" lance le dé…"," rolls the die…")):h("p",{className:"outcome"},h("b",null,v),h("span",null,tr("Chaque compagnie qui bouge avance de ","Each warband that moves goes ")+v+tr(v>1?" cases.":" case.",v>1?" lands.":" land."))));
   }
   const o=actor(g),me=o===seat,side=b&&(b.phase==="move"?b.side:b.striker),w=b&&g.w[side?b.d:b.a],back=b&&b.phase==="strike"&&b.striker!==b.side;
   return box(o,g.n[o],h("small",null,b?tr("Combat, manche ","Battle, round ")+b.round+tr(" sur "," of ")+lastRound(g):tr("Tour ","Round ")+(Math.floor(g.t/2)+1)),
@@ -170,7 +177,7 @@ function App(){
       const prev=last.current;last.current=x;
       past.current=[];pick(null);setParting(null);set(x);setSynced(true);
       const moved=actor(x)!==actor(prev),k=first?0:Math.max(0,(moved||x.win!==null?x.news||0:x.acc||0)-(prev.acc||0)),ev=x.log.slice(0,k).reverse(),ends=ev.filter(e=>["win","draw"].includes(e[0]));
-      const talk=explain.current&&!first,seen=talk?hitScenes(prev,x,ev):[];
+      const talk=explain.current&&!first,seen=talk?diceScenes(prev,x,ev):[];
       const news=x.news?x.log.slice(0,x.news).filter(e=>real(e)&&(first||!FIGHT.includes(e[0]))).reverse():[];
       // the other player's turn is told in one popup, like the bot's; battles on the board are followed scene by scene
       const told=news.length>0&&(x.win!==null||(actor(x)===session.seat&&(first||(moved&&!(prev.b&&x.b)))));
@@ -201,7 +208,7 @@ function App(){
     // no need to repeat what the player just did on the map
     show(ev.filter(e=>!(["move","split","step"].includes(e[0])&&e[OWNER[e[0]]]===seat)));
     if(duel)return void(big.current=ev.some(e=>["win","draw"].includes(e[0])));
-    const talk=pop||tuto,ends=ev.filter(e=>["win","draw"].includes(e[0])),seen=talk?hitScenes(g,n,ev):[];
+    const talk=pop||tuto,ends=ev.filter(e=>["win","draw"].includes(e[0])),seen=talk?diceScenes(g,n,ev):[];
     // what the bot did on the map since its turn began; battles are followed scene by scene
     const theirs=g.bot&&actor(g)===g.bot.seat;hist.current=theirs?[...hist.current,...ev.filter(e=>real(e)&&!FIGHT.includes(e[0]))]:[];
     let win=null;
@@ -384,7 +391,7 @@ function App(){
     if(k==="moving")return h(Sheet,{title:tr("Guide de mouvement","Movement guide"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
     if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("Les deux derniers tours. La plus récente est en haut.","The last two rounds. The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1})))));
-    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Switch(tr("Fenêtres pendant le jeu","Windows during the game"),pop,()=>{store("titan2Quiet",pop?"1":null);setPop(pop?0:1)}),pop>0&&Seg(tr("Fermeture des fenêtres","Windows close after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Avec OK","With OK")]]),h("p",{className:"soft"},tr("Une fenêtre montre chaque lancer de dés d’un combat, chaque changement de tour et ce que l’adversaire a fait.","A window shows each roll of the dice in a battle, each change of turn and what the other side did.")));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Switch(tr("Fenêtres pendant le jeu","Windows during the game"),pop,()=>{store("titan2Quiet",pop?"1":null);setPop(pop?0:1)}),pop>0&&Seg(tr("Fermeture des fenêtres","Windows close after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Avec OK","With OK")]]),h("p",{className:"soft"},tr("Une fenêtre montre chaque lancer de dés, chaque changement de tour et ce que l’adversaire a fait.","A window shows each roll of the dice, each change of turn and what the other side did.")));
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
