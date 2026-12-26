@@ -91,8 +91,8 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
   const go=()=>phase===0?s.ask?ok():setPhase(1):phase===2?ok():undefined;run.current=go;
   const press=h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},s.k==="do"?[s.icon&&h(React.Fragment,{key:"i"},Icon(s.icon)),h("span",{key:"t"},s.btn)]:s.k==="battle"?[Icon("fight"),h("span",{key:"t"},tr("Au combat !","To battle!"))]:phase===2||!own||(die&&!s.ask)?"OK":die?tr("Lancer le dé","Roll the die"):tr("Lancer les dés","Roll the dice"));
   const timer=secs>0&&h("i",{key:"timer"+phase,className:"timer",style:{animationDuration:secs+"s"}}),more=(later||[]).map(([t,f])=>Btn(t,f,"quiet")),free=phase===2&&!["battle","do"].includes(s.k);
-  // what the other side did, under the first action of the player
-  const did=s.did&&s.did.length>0&&h("div",{key:"did",className:"feed told"},s.did.map((e,i)=>h(Said,{key:i,e,seat,brief:1})));
+  // what the other side did is not repeated here: one tap away, in the latest actions
+  const did=s.did&&!s.extra&&h("button",{key:"did",className:"btn before",onClick:s.did},Icon("log"),h("span",null,tr("Voir ce qu’a fait ","See what ")+g.n[1-seat]+tr(""," did")));
   const box=(o,label,...x)=>flat?h("div",{className:"scene box "+s.k,role:"group","aria-label":label,"aria-live":"polite",style:{"--who":COL[o]}},h("div",{className:"body",onClick:free?ok:undefined},...x,did),h("div",{className:"row"},press,tool&&Tool(...tool),more),timer)
     :h("div",{className:"veil mid",onClick:free?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,did,h("div",{className:"row"},press,tool&&Tool(...tool)),more,timer));
   if(hit){
@@ -116,10 +116,9 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
   if(s.k==="told"){const title=s.title||tr("Résultat","Result");return box(s.o===undefined?g.p:s.o,title,h("h2",null,h("span",null,title,s.o!==undefined&&[" · ",h("span",{key:"w"},Who(s.o===seat?tr("Vous","You"):g.n[s.o],s.o))])),h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat:seat<0?0:seat}))),(s.won||[]).map((e,i)=>h("section",{key:"a"+i,className:"won"},h("h3",null,e[5]===seat?tr("Votre compagnie gagne une créature !","Your warband gains a creature!"):g.n[e[5]]+tr(" gagne une créature"," gains a creature")),h("div",{className:"tiles"},wonAngels(g,e).map((n,k)=>h(Tile,{key:k,n}))))))}
   if(die){
     const[,name,v,o]=s.e,title=s.ask?tr("Lancez le dé","Roll the die"):tr("Lancer du dé","Roll of the die");
-    // with the list of what the other side did there is no room for the die: the button rolls it
     return box(o,title,h("h2",null,h("span",null,title,!s.ask&&[" · ",h("span",{key:"w"},Who(o===seat?tr("Vous","You"):name,o))])),
       note&&h("p",{className:"note"},note),
-      !did&&h("div",{className:"beside"},s.ask?h("button",{className:"dice cup","aria-label":tr("Lancer le dé","Roll the die"),onClick:go},Blank(0)):h("span",{className:"dice"},phase===2?Face(v,"ok pop"):phase?Face(1+Math.floor(Math.random()*g.cfg.die),"spin"):Blank(0)),
+      h("div",{className:"beside"},s.ask?h("button",{className:"dice cup","aria-label":tr("Lancer le dé","Roll the die"),onClick:go},Blank(0)):h("span",{className:"dice"},phase===2?Face(v,"ok pop"):phase?Face(1+Math.floor(Math.random()*g.cfg.die),"spin"):Blank(0)),
       phase<2?!s.ask&&h("p",{className:"outcome soft"},"…"):h("p",{className:"outcome"},h("b",null,v),h("span",null,tr("Chaque compagnie qui bouge avance de ","Each warband that moves goes ")+v+tr(v>1?" cases.":" case.",v>1?" lands.":" land.")))));
   }
 }
@@ -421,8 +420,8 @@ function App(){
   // the main action of the moment comes in a box in the bottom panel, which does it by itself after the delay of the settings (still: never by itself).
   // pop: a window over the game, only for what matters most. off: boxes the player closed, by a tap on the map or on "not yet"; the panel then offers the same actions, without a delay
   let todo=null;const hide=id=>setOff(l=>[...l.slice(-9),id]),notYet=id=>[tr("Pas tout de suite","Not yet"),()=>hide(id)],did=!b&&g.ph===0?theirs:[];
-  // with the list of what the other side did, the box waits: a player who was away must be able to read it
-  const offer=(id,s,ok,more)=>{todo={id,s:{k:"do",o:seat,g,did,...s},ok,later:[notYet(id)],...more};if(did.length)todo.still=1};
+  // the first box of the turn waits: a player who was away must have the time to look at what the other side did
+  const offer=(id,s,ok,more)=>{todo={id,s:{k:"do",o:seat,g,did:did.length?()=>setSheet({k:"log"}):null,...s},ok,later:[notYet(id)],...more};if(did.length)todo.still=1};
   // a window with several creatures to choose from: the best one is ready, a tap takes another
   const pickOne=(id,s,list,label,run,no,pop)=>{const k=choice[0]===id&&list[choice[1]]?choice[1]:0;offer(id,{...s,btn:label,extra:h("div",{className:"tiles"},list.map((x,i)=>h("div",{key:i,className:"pick"},h(Tile,{n:x.n,on:i===k&&list.length>1,click:()=>setChoice([id,i])}),x.w&&Emblem(x.w))))},()=>run(list[k]),{pop,later:[[no,()=>hide(id)]]})};
   const byWorth=l=>l.slice().sort((x,y)=>val(g,y,seat)-val(g,x,seat)).map(n=>({n}));
