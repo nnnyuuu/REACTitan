@@ -72,7 +72,7 @@ function readPack(text){
   if(!Object.keys(out).length)throw Error("empty");
   return out;
 }
-const savePack=p=>idb("readwrite",s=>s.put(p,"p")),dropPack=()=>idb("readwrite",s=>s.delete("p")),loadPack=()=>idb("readonly",s=>s.get("p")).catch(()=>null);
+const savePack=p=>idb("readwrite",s=>s.put(p,"p")),loadPack=()=>idb("readonly",s=>s.get("p")).catch(()=>null);
 // on the owner's computer the pack is picked up from v2/private/ by itself
 const localPack=()=>new Promise(ok=>{
   if(!LOCAL)return ok(null);
@@ -80,7 +80,6 @@ const localPack=()=>new Promise(ok=>{
 });
 const PACKLINK=/#p=([0-9a-f]{38})$/;
 const packKey=()=>store("titan2Pack");
-const packLink=()=>page()+"#p="+packKey();
 const part=(key,i)=>api(key+i.toString(16).padStart(2,"0"));
 const shrink=src=>new Promise((ok,no)=>{const m=new Image();m.onerror=no;m.onload=()=>{const c=document.createElement("canvas");c.width=c.height=260;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#f4e8c8";x.fillRect(0,0,260,260);x.drawImage(m,0,0,260,260);ok(c.toDataURL("image/jpeg",.82))};m.src=src});
 async function sharePack(pack){

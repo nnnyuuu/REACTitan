@@ -17,7 +17,7 @@ Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no 
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent" (v1 too). Every creature is shown on its own: no "×2" or "1|1" counters.
 - After moving, a warband that gets no recruit is told why.
-- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer sends a reduced copy to the database under a secret key (menu, "Images du jeu"): a phone gets it from the `#p=` link or from the game it joins (`g.pk`), then keeps it. Never put that key in the repo.
+- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer (local copy) sends a reduced copy to the database under a secret key with its first online game: a phone gets it from the game it joins (`g.pk`) or a `#p=` link, then keeps it. No screen to manage pictures: only an "Images / Dessins" switch in the game menu, under the language one, shown when the device has them. Never put that key in the repo.
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
@@ -47,10 +47,12 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page (v1)
 Games are online only, one device or browser tab per player, so nobody sees the other's warbands. An ongoing game opens directly. Otherwise: New Game (popup with mode, names, options) and Join (paste a link). The invite link is needed once; a new game against the same opponent reuses it. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
+The v2 home page has only: start a game (online), play against the bot, continue. No "join" button: joining is opening the invite link. No link to v1 or pictures.
+
 A game given up (`g.quit`, both versions) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide (v2 adds how to play), copy link, separator, (v2: game pictures), home, give up, FR/EN as small text. Keep that order. Pictures are always on.
+Creature guide, recruiting guide (v2 adds how to play), copy link, separator, home, give up, FR/EN as small text. Keep that order. Pictures are always on.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`tbtn`).
