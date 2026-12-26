@@ -4,27 +4,38 @@ const wide=()=>!globalThis.matchMedia||matchMedia("(min-width:900px)").matches;
 const Btn=(label,onClick,cls,icon)=>h("button",{key:label,className:"btn "+(cls||""),onClick},icon&&(typeof icon==="string"?Icon(icon):icon),h("span",null,label));
 // secondary actions: an icon with a short name under it on phones and a tooltip elsewhere, so that the bottom row always stays on one line
 const Tool=(label,onClick,icon,short)=>h("button",{key:label,className:"btn tool",title:label,"aria-label":label,onClick},Icon(icon),h("small",{"aria-hidden":true},short||label));
+const Switch=(label,on,flip)=>h("div",{className:"field-row",key:label},h("span",null,label),h("button",{className:"switch",role:"switch","aria-checked":!!on,"aria-label":label,onClick:flip},h("i")));
 const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h("span",null,label),h("div",{className:"seg",role:"group","aria-label":label},options.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t))));
 
 // ---- what happened
 const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
-function Happened({e}){
+const real=e=>e[0]!=="turn";
+// the log, newest first, cut into rounds (one turn of each player)
+function rounds(g){let t=g.t;const out=[];g.log.forEach(e=>{if(!real(e))return t--;const n=Math.floor(t/2)+1,last=out[out.length-1];if(last&&last.n===n)last.l.push(e);else out.push({n,l:[e]})});return out}
+// a player's name in their color
+const Who=(name,o)=>h("b",{key:"who"+o,className:"who",style:{color:COL[o]}},name);
+function Happened({e,brief}){
   const[k,a,b,c,d,r,hits,dead]=e;
   const line=(icon,...x)=>h("div",{className:"event"},icon&&Icon(icon),h("div",null,...x));
-  if(k==="start")return line("lord",a+tr(" commence."," goes first."));
-  if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,a+tr(" lance le dé : "," rolls: "),h("b",null,b)));
-  if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,a+tr(" recrute : "," recruits: "),h("b",null,nm(b))));
-  if(k==="sum")return line("lord",a+tr(" appelle : "," summons: ")+nm(b));
+  if(k==="turn")return null;
+  if(k==="start")return line("lord",Who(a,b),tr(" commence."," goes first."));
+  if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,Who(a,c),tr(" lance le dé : "," rolls: "),h("b",null,b)));
+  if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,Who(a,d),tr(" recrute : "," recruits: "),h("b",null,nm(b))));
+  if(k==="move")return line("foot",Who(a,r),(d?tr(" se téléporte : "," teleports: "):tr(" avance : "," moves: ")),h("b",null,nm(b)+" → "+nm(c)));
+  if(k==="split")return line("split",Who(a,r),tr(" scinde une compagnie : "," splits a warband: "),h("b",null,c+" + "+d));
+  if(k==="sum")return line("lord",Who(a,c),tr(" appelle : "," summons: ")+nm(b));
   if(k==="cold")return line("skull",tr("Le froid blesse : ","The cold hurts: ")+a.map(nm).join(", "));
   if(k==="battle")return line("fight",tr("Combat ! Terrain : ","Battle! Land: ")+nm(a));
   if(k==="draw")return line("skull",tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
-  if(k==="win")return line("lord",h("b",null,a+tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
+  if(k==="win")return line("lord",Who(a,r),h("b",null,tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
   if(k==="quick"){
     const[,names,owners,was,left,land,win]=e;
+    if(brief)return line("fight",Who(names[0],owners[0]),tr(" attaque "," attacks "),Who(names[1],owners[1])," ("+nm(land)+"). ",win&&win[0]==="win"?h("span",null,Who(win[1],win[5]),tr(" gagne : +"," wins: +")+win[2]+" points."):tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
     return h("div",{className:"quick"},h("p",null,Icon("fight"),tr("Combat : ","Battle: ")+nm(land)),
-      [0,1].map(s=>{const rest=left[s].slice();return h("div",{key:s,className:"side",style:{borderColor:COL[owners[s]]}},h("b",null,names[s]," ",h("small",null,s?tr("défend","defends"):tr("attaque","attacks"))),h("div",{className:"tiles"},was[s].map((n,i)=>{const p=rest.indexOf(n);if(p>=0)rest.splice(p,1);return h(Tile,{key:i,n,dead:p<0})})))}),
+      [0,1].map(s=>{const rest=left[s].slice();return h("div",{key:s,className:"side",style:{borderColor:COL[owners[s]]}},h("b",null,Who(names[s],owners[s])," ",h("small",null,s?tr("défend","defends"):tr("attaque","attacks"))),h("div",{className:"tiles"},was[s].map((n,i)=>{const p=rest.indexOf(n);if(p>=0)rest.splice(p,1);return h(Tile,{key:i,n,dead:p<0})})))}),
       win&&h(Happened,{e:win}));
   }
+  if(brief)return line("fight",Who(a,e[8])," · "+nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")+(dead.length?tr(", hors combat : ",", slain: ")+dead.map(nm).join(", "):""));
   return h("div",{className:"event hit"},h("span",{className:"mini"},Pic(b)),h("div",null,h("div",null,h("b",null,nm(b))," → "+nm(c)+" · "+tr("il faut ","needs ")+d+"+"),Hits(r,d),h("div",null,h("b",null,hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")),dead.length?" · "+tr("hors combat : ","slain: ")+dead.map(nm).join(", "):"")));
 }
 
@@ -64,12 +75,14 @@ function Sheet({title,close,big,children,foot}){
 
 function App(){
   const[lang,setLang]=useState(()=>store("lang")||"fr");LANG=lang;
-  const[session,setSession]=useState(()=>{const l=fromHash();if(l)return l;const bot=savedBot(),live=savedLive();if(store("titan2Last")==="bot"&&bot&&bot.win===null)return{type:"bot"};return live?{...live,type:"live"}:bot&&bot.win===null?{type:"bot"}:null});
-  const[g,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||fresh(MODES.beginner,["",""]));
+  const after=useRef(null);// what the player wanted before a compulsory tutorial
+  const[session,setSession]=useState(()=>{learnLink();const l=fromHash();if(mustLearn()){after.current=l?{live:1}:null;return{type:"tuto"}}if(l)return l;const bot=savedBot(),live=savedLive();if(store("titan2Last")==="bot"&&bot&&bot.win===null)return{type:"bot"};return live?{...live,type:"live"}:bot&&bot.win===null?{type:"bot"}:null});
+  const[g,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||(session&&session.type==="tuto"&&tutoGame(store("titan2Name")||tr("Joueur","Player")))||fresh(MODES.beginner,["",""]));
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
-  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false}));
-  const wire=useRef(null),past=useRef([]),big=useRef(false);
+  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true})),[pop,setPop]=useState(()=>store("titan2Quiet")?0:1),[step,setStep]=useState(0);
+  const wire=useRef(null),past=useRef([]),big=useRef(false),explain=useRef(1);explain.current=pop;
+  const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
   setMap(g.cfg.size);
 
   useEffect(()=>{store("lang",lang);document.documentElement.lang=lang},[lang]);
@@ -82,13 +95,13 @@ function App(){
   const gotKey=key=>{if(!key||key===packKey()||fetching.current===key)return;fetching.current=key;return fetchPack(key).then(usePack).finally(()=>{fetching.current=null})};
   const getPack=()=>{const m=PACKLINK.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname+location.search);const k=gotKey(m[1]);if(k)k.catch(()=>setSheet({k:"lost"}))};
   useEffect(()=>{usePack(null);localPack().then(p=>p||loadPack()).then(p=>p&&usePack(p));getPack()},[]);
-  useEffect(()=>{const fn=()=>{getPack();const l=fromHash();if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
+  useEffect(()=>{const fn=()=>{learnLink();getPack();const l=fromHash();if(mustLearn())return startTuto(l&&{live:1});if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
 
   const live=session&&session.type==="live",seat=live?session.seat:0,over=g.win!==null;
   const duel=!!(session&&session.type==="bot"&&g.bot&&g.bot.both);// two bots play each other, seen from the first one's side
   const me=actor(g),wait=over||duel||me!==seat||(live&&!synced);
   const clear=()=>{pick(null);setParting(null);setFeed({k:0,l:[]});past.current=[]};
-  const show=l=>l.length&&setFeed(x=>({k:x.k+1,l}));
+  const show=all=>{const l=all.filter(real);return l.length&&setFeed(x=>({k:x.k+1,l}))};
 
   useEffect(()=>{
     if(!live)return;setSynced(false);setNet("off");
@@ -96,9 +109,11 @@ function App(){
       const pics=gotKey(x.pk);if(pics)pics.catch(()=>{});
       if(x.quit){forget(session.code);if(first){clear();setSession(null);setHome(true);return setSheet({k:"ended",n:[x.n[1-x.win],x.n[x.win]]})}}
       past.current=[];pick(null);setParting(null);set(x);setSynced(true);
-      const news=x.news?x.log.slice(0,x.news).reverse():[];
-      if(x.b||x.acc)show(x.log.slice(0,Math.min(3,x.acc||x.news||0)).reverse());
-      else if(news.length&&(actor(x)===session.seat||x.win!==null))setSheet(s=>s&&s.k==="invite"&&x.t<1?s:{k:"report",l:news,since:!first});
+      const news=x.news?x.log.slice(0,x.news).filter(real).reverse():[];
+      // the other player's turn is told in one popup, like the bot's; battles on the board are followed directly
+      const told=news.length>0&&(x.win!==null||(actor(x)===session.seat&&(!x.b||news.some(e=>e[0]==="battle"))));
+      if(told&&(explain.current||x.win!==null))setSheet(s=>s&&s.k==="invite"&&x.t<1?s:{k:"report",l:news,foe:1});
+      else if(told||x.b||x.acc)show(x.log.slice(0,x.acc||x.news||0).reverse());
       else if(!first)setSheet(s=>s&&s.k==="invite"?null:s);
     },setNet);
     return()=>wire.current.close();
@@ -107,16 +122,20 @@ function App(){
 
   // every move: change a copy, skip forced steps, save or send, and show what happened
   const act=(fn,keep)=>{
-    const n=clone(g);fn(n);settle(n);if(live&&packKey())n.pk=n.pk||packKey();
-    const add=Math.max(0,n.log.length-g.log.length),ev=n.log.slice(0,add).reverse(),turn=actor(n)!==actor(g)&&n.win===null;
+    const n=clone(g),play=()=>{fn(n);settle(n)};if(tuto)seeded(TUTO_SEED,play);else play();if(live&&packKey())n.pk=n.pk||packKey();
+    const add=Math.max(0,n.log.length-g.log.length),ev=n.log.slice(0,add).reverse(),botDid=g.bot&&!duel&&(pop||tuto)&&actor(g)===g.bot.seat,turn=actor(n)!==actor(g)&&n.win===null;
     n.acc=(g.acc||0)+add;if(turn||n.win!==null){n.news=Math.min(30,n.acc);n.acc=0}
     n.log=n.log.slice(0,30);
     past.current=keep&&!turn?[...past.current,g]:[];
     set(n);setParting(null);if(turn){pick(null);setCopied("")}
     if(live&&wire.current)wire.current.push(n);
-    show(ev);
+    // no need to repeat what the player just did on the map
+    show(ev.filter(e=>!(["move","split"].includes(e[0])&&e[5]===seat)));
+    // the bot's turn is told in one popup, when the player is up again; battles on the board are followed directly
+    const told=botDid&&turn?n.log.slice(0,n.news).filter(real).reverse():[];
+    if(told.length&&(!n.b||told.some(e=>e[0]==="battle")))return setSheet({k:"report",l:told,bot:1});
     big.current=ev.some(e=>["quick","win","draw"].includes(e[0]));
-    if(!duel&&big.current)setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
+    if(!duel&&big.current&&(!botDid||n.win!==null))setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
   };
   const undo=()=>{const x=past.current.pop();set(x);if(live)wire.current.push(x);setParting(null);setFeed({k:0,l:[]})};
 
@@ -127,6 +146,17 @@ function App(){
     const t=setTimeout(()=>act(n=>botStep(n,bot.level)),duel?big.current?4000:1400:1000);
     return()=>clearTimeout(t);
   },[g,home,!!sheet,session]);
+
+  // ---- tutorial
+  const startTuto=next=>{after.current=next||null;clear();setStep(0);setSession({type:"tuto"});set(tutoGame(store("titan2Name")||tr("Joueur","Player")));setHome(false);setSheet(null)};
+  const endTuto=next=>{store("titan2Learn",null);store("titan2Learned","1");const w=after.current||next;after.current=null;clear();setStep(0);setSheet(null);if(w&&w.live&&savedLive()){setHome(false);const l=savedLive();setSession({...l,type:"live"});return}setSession(null);setHome(true);if(w&&w.vs)setSheet({k:"new",vs:w.vs})};
+  const nextStep=()=>{if(tuto.clear)pick(null);setStep(step+1)};
+  useEffect(()=>{
+    if(!tuto)return;
+    if(tuto.auto){if(sheet)return;const t=setTimeout(()=>{act(tuto.auto);setStep(step+1)},1300);return()=>clearTimeout(t)}
+    if((tuto.skip&&tuto.skip(g))||(tuto.until&&tuto.until(g,{sel,sheet,parting})))setStep(step+1);
+  },[g,sel,sheet,parting,step,!!tuto]);
+  const play=vs=>mustLearn()?startTuto({vs}):setSheet({k:"new",vs});
 
   // ---- starting
   const names=other=>[f.a.trim(),other];
@@ -151,7 +181,7 @@ function App(){
   const full=!wait&&!b&&g.ph===0?mine.find(i=>mustSplit(g,i)):undefined;
   const cur=b?-1:g.w[sel]?sel:full??(!wait&&g.ph===1?movable(g)[0]:undefined)??mine[0],w=g.w[cur],own=w&&w.o===seat;
   const P=!wait&&!b&&own&&g.ph===1?paths(g,cur):{},moving=!wait&&!b&&g.ph===1?movable(g):[];
-  const roll=()=>act(n=>rollDie(n,1+Math.floor(Math.random()*n.cfg.die)));
+  const roll=()=>act(n=>rollDie(n,tuto?tuto.die:1+Math.floor(Math.random()*n.cfg.die)));
   const tap=j=>{
     if(P[j]){pick(null);return act(n=>moveBand(n,cur,j),true)}
     const here=g.w.map((_,i)=>i).filter(i=>g.w[i].h===j);if(here.length)pick(here[(here.indexOf(cur)+1)%here.length]);
@@ -182,7 +212,7 @@ function App(){
   const news=feed.l.length>0&&h("div",{className:"feed",key:"feed"+feed.k,"aria-live":"polite"},feed.l.slice(-3).map((e,i)=>h(Happened,{key:i,e})));
   const back=past.current.length>0&&!wait&&Tool(tr("Annuler","Undo"),undo,"undo");
   const strip=own&&!b&&h("div",{className:"bands"},mine.length>1&&h("div",{className:"tabs"},mine.map(i=>h("button",{key:i,className:i===cur?"on":"","aria-pressed":i===cur,"aria-label":tr("Compagnie ","Warband ")+(mine.indexOf(i)+1),onClick:()=>{pick(i);setParting(null)}},Emblem(g.w[i]),h("span",null,g.w[i].c.length+"/"+cap(g))))),
-    h("div",{className:"tiles"},w.c.map((n,i)=>h(Tile,{key:i,n,power:n==="titan"?power(g,n,w.o):0,click:()=>setSheet({k:"creature",n})}))));
+    h("div",{className:"tiles"},tally(w.c).map(([n,count])=>h(Tile,{key:n,n,count,power:n==="titan"?power(g,n,w.o):0,click:()=>setSheet({k:"creature",n})}))));
   const foe=w&&!own&&!b&&h("div",{className:"bands"},h("p",{className:"hidden-band"},Emblem(w),h("span",null,h("b",null,g.n[w.o])," · "+w.c.length+tr(" créatures cachées"," hidden creatures"))),h("div",{className:"tiles"},w.c.map((_,i)=>h("div",{key:i,className:"tile back"},Emblem(w)))),mine.length>0&&Btn(tr("Revenir à mes compagnies","Back to my warbands"),()=>pick(null),"quiet"));
   let title,text,main=[],lines=[];
   if(over){
@@ -190,7 +220,7 @@ function App(){
     main=[(!g.quit||!live)&&Btn(tr("Revanche","Rematch"),again,"main"),g.quit&&live?Btn(tr("Accueil","Home"),()=>setHome(true),"main"):Tool(tr("Accueil","Home"),()=>setHome(true),"home")];
     if(g.quit)text=g.n[1-g.win]+tr(" a abandonné. "," gave up. ")+text;
   }else if(wait){
-    title=live&&!synced?tr("Connexion…","Connecting…"):bot?g.n[me]+tr(" joue…"," is playing…"):tr("Au tour de ","Waiting for ")+g.n[me];
+    title=live&&!synced?tr("Connexion…","Connecting…"):bot||tuto?g.n[me]+tr(" joue…"," is playing…"):tr("Au tour de ","Waiting for ")+g.n[me];
     if(live&&synced&&g.t<2&&seat===0)main=[Btn(tr("Envoyer l’invitation","Send the invite"),()=>{setCopied("");setSheet({k:"invite"})},"main","online")];
     else if(live&&synced&&net==="ok")main=[Btn(copied==="told"?tr("Message copié","Message copied"):tr("Prévenir mon adversaire","Tell my opponent"),tell,"","online")];
     if(live&&synced)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
@@ -226,7 +256,7 @@ function App(){
   const none=!wait&&!b&&g.ph===3&&mine.filter(i=>g.w[i].m&&!g.w[i].r&&!recruits(g.w[i],LAND[g.w[i].h],cap(g)).length).map(i=>h("p",{key:"n"+i,className:"hidden-band soft"},Emblem(g.w[i]),h("span",null,nm(LAND[g.w[i].h])+tr(" : pas de recrue, ",": no recruit, ")+(g.w[i].c.length>=cap(g)?tr("compagnie pleine.","warband full."):tr("aucune créature de cette case.","no creature from this land.")))));
   const calls=!wait&&!b&&calling(g).map(([i,k,c])=>h("button",{key:"c"+i+k+c,className:"btn",onClick:()=>act(n=>callAngel(n,i,k,c),true)},Emblem(g.w[i]),h("span",null,tr("Appeler : ","Summon: ")+nm(c)),Emblem(g.w[k])));
   const steps=!b&&!over&&h("ol",{className:"steps","aria-label":tr("Étapes du tour","Turn steps")},[tr("Dé","Roll"),tr("Bouger","Move"),tr("Combat","Fight"),tr("Recruter","Recruit")].map((x,i)=>h("li",{key:i,className:i===g.ph?"on":i<g.ph?"done":"","aria-current":i===g.ph?"step":undefined},x)));
-  const enter=b&&!wait&&b.phase==="move"&&outside>0&&h("div",{className:"tiles"},b.u.map((u,i)=>u.s===b.side&&!u.at&&h(Tile,{key:i,n:u.n,power:pow(g,u),on:i===unit,click:()=>pick(i)})));
+  const enter=b&&!wait&&b.phase==="move"&&outside>0&&h("div",{className:"tiles"},tally(b.u.filter(u=>u.s===b.side&&!u.at).map(u=>u.n)).map(([n,count])=>{const i=b.u.findIndex(u=>u.s===b.side&&!u.at&&u.n===n);return h(Tile,{key:n,n,count,power:pow(g,b.u[i]),on:!!su&&!su.at&&su.n===n,click:()=>pick(i)})}));
   const about=su&&su.at&&h("p",{className:"about"},h("b",null,nm(su.n)),h("span",null,Icon("power",tr("Force","Power")),pow(g,su)),h("span",null,Icon("skill",tr("Habileté","Skill")),C[su.n][1]),h("span",null,tr("vie ","health ")+Math.max(0,pow(g,su)-su.dmg)),traits(su.n).filter(t=>t[0]!=="lord").map(t=>Icon(...t)));
   const kinds=b?HZ[b.land].kinds.filter(k=>shown(b,k)):[];
   const dock=h("section",{className:"dock"},steps,h("div",{className:"say"},h("h2",null,title),text&&h("p",null,text)),h("div",{className:"scroll"},news,calls,lines,offers,none,enter,about,!(offers&&offers.length)&&(strip||foe)),h("div",{className:"actions"},main,back));
@@ -239,14 +269,14 @@ function App(){
     if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,lack=!auto&&(!f.a.trim()||(!solo&&!f.b.trim()));return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>lack?setF({...f,bad:true}):solo?playBot(f.level,MODES[f.mode]):playLive(MODES[f.mode]),"main")},
       h("div",{className:"modes",role:"group"},modes.map(m=>h("button",{key:m,className:m===f.mode?"on":"","aria-pressed":m===f.mode,onClick:()=>setF({...f,mode:m})},h("b",null,modeName(m)),h("span",null,modeText(m))))),
       solo&&Seg(tr("Difficulté","Difficulty"),f.level,v=>setF({...f,level:v}),[[0,tr("Facile","Easy")],[1,tr("Difficile","Hard")]]),
-      solo&&h("div",{className:"field-row"},h("span",{id:"duel"},tr("Deux bots s’affrontent","Two bots play each other")),h("button",{className:"switch",role:"switch","aria-checked":f.duel,"aria-labelledby":"duel",onClick:()=>setF({...f,duel:!f.duel})},h("i"))),
+      solo&&Switch(tr("Deux bots s’affrontent","Two bots play each other"),f.duel,()=>setF({...f,duel:!f.duel})),
       auto?h("p",{className:"soft"},tr("Vous regardez la partie du côté du Bot 1. Ouvrez le menu pour faire une pause.","You watch the game from Bot 1’s side. Open the menu to pause.")):h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})})),
       !solo&&h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})})),f.bad&&lack&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")))}
     if(k==="invite")return h(Sheet,{title:tr("Invitez votre adversaire","Invite your opponent"),close:shut,foot:Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),copy,"main","online")},h("p",null,tr("Envoyez ce lien une seule fois. Ensuite, chaque tour arrive tout seul sur les deux appareils.","Send this link once. After that every turn shows up by itself on both devices.")),h("p",{className:"soft"},tr("Gardez-le privé : il donne accès à la partie.","Keep it private: it gives access to the game.")),g.pk?h("p",{className:"soft"},tr("Ce lien apporte aussi les images sur l’autre appareil.","This link also brings the pictures to the other device.")):LOCAL&&pics.current&&h("p",{className:"bad"},tr("Les images n’ont pas pu être envoyées : l’autre appareil verra les dessins.","The pictures could not be sent: the other device will show the drawings.")),copied&&h("textarea",{readOnly:true,rows:3,value:copied,"aria-label":tr("Lien d’invitation","Invite link"),onFocus:e=>e.target.select()}));
-    if(k==="share"){const key=packKey();return h(Sheet,{title:tr("Partager le jeu","Share the game"),close:shut,foot:!sheet.busy&&Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),()=>send(page()+(key?"#p="+key:"")),"main","online")},sheet.busy?h("p",null,tr("Préparation des images…","Preparing the pictures…")):[h("p",{key:"a"},tr("Ce lien ouvre l’accueil du jeu, pour jouer contre le bot autant qu’on veut.","This link opens the home page of the game, to play against the bot as much as you like.")),h("p",{key:"b",className:key?"soft":"bad"},key?tr("Il apporte aussi les images. Gardez-le entre vous.","It also brings the pictures. Keep it between you."):tr("Sans les images : cet appareil ne peut pas les envoyer.","Without the pictures: this device cannot send them.")),copied&&h("textarea",{key:"c",readOnly:true,rows:3,value:copied,"aria-label":tr("Lien du jeu","Game link"),onFocus:e=>e.target.select()})])}
+    if(k==="share"){const key=packKey();return h(Sheet,{title:tr("Partager le jeu","Share the game"),close:shut,foot:!sheet.busy&&Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),()=>{const l=[key&&"p="+key,f.learn&&"tuto"].filter(Boolean).join("&");send(page()+(l&&"#"+l))},"main","online")},sheet.busy?h("p",null,tr("Préparation des images…","Preparing the pictures…")):[h("p",{key:"a"},tr("Ce lien ouvre l’accueil du jeu, pour jouer contre le bot autant qu’on veut.","This link opens the home page of the game, to play against the bot as much as you like.")),h("p",{key:"b",className:key?"soft":"bad"},key?tr("Il apporte aussi les images. Gardez-le entre vous.","It also brings the pictures. Keep it between you."):tr("Sans les images : cet appareil ne peut pas les envoyer.","Without the pictures: this device cannot send them.")),h("div",{key:"learn"},Switch(tr("Commencer par le tutoriel","Start with the tutorial"),f.learn,()=>{setCopied("");setF({...f,learn:!f.learn})}),h("p",{className:"soft"},f.learn?tr("Il passe avant la première partie. On peut le sauter.","It comes before the first game. It can be skipped."):tr("Le tutoriel reste offert sur l’accueil.","The tutorial stays available on the home page."))),copied&&h("textarea",{key:"c",readOnly:true,rows:3,value:copied,"aria-label":tr("Lien du jeu","Game link"),onFocus:e=>e.target.select()})])}
     if(k==="wait")return h(Sheet,{title:tr("Création de la partie…","Creating the game…")});
     if(k==="error")return h(Sheet,{title:tr("Partie non créée","Game not created"),close:shut},h("p",null,sheet.deny?tr("La base de données a refusé la partie. Vérifiez ses règles.","The database refused the game. Check its rules."):tr("La base de données ne répond pas. Vérifiez votre connexion, puis réessayez.","The database does not answer. Check your connection, then try again.")));
-    if(k==="report")return h(Sheet,{title:sheet.since?tr("Pendant le tour adverse","During the enemy turn"):tr("Résultat","Result"),close:shut,foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Happened,{key:i,e})));
+    if(k==="report")return h(Sheet,{title:sheet.bot?tr("Le tour du bot","The bot’s turn"):sheet.foe?tr("Le tour de ","The turn of ")+g.n[1-seat]:tr("Résultat","Result"),close:shut,foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Happened,{key:i,e})));
     if(k==="ended")return h(Sheet,{title:tr("Partie terminée","Game over"),close:shut,foot:Btn(tr("Fermer","Close"),shut,"main")},h("p",null,sheet.n[0]+tr(" a abandonné. Victoire : "," gave up. Winner: ")+sheet.n[1]+"."));
     if(k==="ask")return h(Sheet,{title:sheet.title,close:shut,foot:[Btn(sheet.yes,sheet.go,"main"),Btn(tr("Annuler","Cancel"),shut,"quiet")]},h("p",null,sheet.text));
     if(k==="creature")return h(Sheet,{title:nm(sheet.n),close:sheet.from?()=>setSheet({k:sheet.from}):shut},h(Creature,{n:sheet.n}));
@@ -254,13 +284,23 @@ function App(){
     if(k==="recruiting")return h(Sheet,{title:tr("Guide de recrutement","Recruiting guide"),close:shut,big:true},h(Recruiting));
     if(k==="moving")return h(Sheet,{title:tr("Comment jouer","How to play"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
-    if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:shut,foot:Btn(tr("Fermer","Close"),shut,"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
+    if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("La plus récente est en haut.","The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Happened,{key:i,e,brief:1})))));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Switch(tr("Expliquer les tours adverses","Explain the other side’s turns"),pop,()=>{store("titan2Quiet",pop?"1":null);setPop(pop?0:1)}),h("p",{className:"soft"},tr("Après chaque tour du bot ou de l’autre joueur, une fenêtre résume ce qui s’est passé.","After each turn of the bot or the other player, a window sums up what happened.")));
+    if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
-    return h(Sheet,{title:"Menu",close:shut},h("nav",null,item(tr("Guide des créatures","Creature guide"),()=>setSheet({k:"creatures"})),item(tr("Guide de recrutement","Recruiting guide"),()=>setSheet({k:"recruiting"})),item(tr("Comment jouer","How to play"),()=>setSheet({k:"moving"})),live&&!g.quit&&item(tr("Copier le lien de la partie","Copy game link"),()=>{setCopied("");setSheet({k:"invite"})}),h("hr"),item(tr("Accueil","Home"),()=>{setSheet(null);setHome(true)}),b&&!wait&&item(tr("Abandonner ce combat","Concede this battle"),()=>giveBattle("yield")),!over&&(!live||synced)&&item(tr("Abandonner la partie","Give up the game"),giveUp)),langs);
+    return h(Sheet,{title:"Menu",close:shut},h("nav",null,
+      item(tr("Accueil","Home"),()=>{setSheet(null);setHome(true)},"home"),
+      item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),
+      live&&!g.quit&&item(tr("Copier le lien de la partie","Copy game link"),()=>{setCopied("");setSheet({k:"invite"})},"online"),
+      h("hr",{key:"a"}),
+      item(tr("Guide des créatures","Creature guide"),()=>setSheet({k:"creatures"}),"dragon"),
+      item(tr("Guide de recrutement","Recruiting guide"),()=>setSheet({k:"recruiting"}),"recruit"),
+      item(tr("Guide de mouvement","Movement guide"),()=>setSheet({k:"moving"}),"foot"),
+      !over&&h("hr",{key:"b"}),
+      b&&!wait&&item(tr("Abandonner ce combat","Concede this battle"),()=>giveBattle("yield"),"fight"),
+      !over&&(!live||synced)&&item(tr("Abandonner la partie","Give up the game"),giveUp,"flag")));
   };
-  const choice=(value,set,l)=>h("div",{className:"langs"},l.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t)));
-  const langs=h("div",{className:"choices-row"},choice(lang,setLang,[["fr","Français"],["en","English"]]),choice(pack[0],v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]));
 
   // splitting: two groups, tap a creature to send it to the other one
   const group=(t,go)=>h("section",{className:"group"},h("h3",null,t,h("small",null,w.c.filter((_,i)=>parting.includes(i)===go).length)),h("div",{className:"tiles"},w.c.map((n,i)=>parting.includes(i)===go&&h(Tile,{key:i,n,power:n==="titan"?power(g,n,w.o):0,click:()=>setParting(go?parting.filter(x=>x!==i):[...parting,i])}))));
@@ -270,16 +310,17 @@ function App(){
     const solo=savedBot(),pair=savedLive();
     return h("div",{className:"home"},h("div",{className:"brand"},h("div",{className:"crest"},Pic("titan")),h("h1",null,"REACTitan"),h("p",null,tr("Menez vos compagnies. Faites tomber le titan adverse.","Lead your warbands. Bring down the enemy titan."))),
       h("div",{className:"choices"},solo&&solo.win===null&&Btn(tr("Continuer contre le bot","Continue against the bot"),()=>resume("bot"),"main","bot"),pair&&Btn(tr("Continuer la partie en ligne","Continue the online game"),()=>resume("live"),"main","online"),
-        Btn(tr("Commencez une partie","Start a game"),()=>setSheet({k:"new",vs:"live"}),solo&&solo.win===null||pair?"":"main","online"),Btn(tr("Jouer contre le bot","Play against the bot"),()=>setSheet({k:"new",vs:"bot"}),"","bot")),
-      h("div",{className:"links"},h("button",{onClick:()=>setSheet({k:"moving"})},tr("Comment jouer","How to play")),h("button",{onClick:shareGame},tr("Partager le jeu","Share the game"))),langs,sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()));
+        Btn(tr("Jouer une partie à deux","Play a two-player game"),()=>play("live"),solo&&solo.win===null||pair?"":"main","online"),Btn(tr("Jouer contre un bot","Play against a bot"),()=>play("bot"),"","bot"),Btn(tr("Tutoriel","Tutorial"),()=>startTuto(),"","learn"),Btn(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"","gear")),
+      h("div",{className:"links"},h("button",{onClick:()=>setSheet({k:"moving"})},tr("Comment jouer","How to play")),h("button",{onClick:shareGame},tr("Partager le jeu","Share the game"))),sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()));
   }
   const chip=o=>h("div",{key:o,className:"chip"+(!over&&me===o?" on":""),style:{"--who":COL[o]}},h("span",null,g.n[o]),h("b",null,g.s[o]));
   const round=Math.floor(g.t/2)+1,truce=g.t<2*g.cfg.truce;
   return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")},
     h("header",{className:"top"},h("button",{className:"x",onClick:()=>setSheet({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b?tr("Combat ","Battle ")+b.round+"/"+lastRound(g):tr("Tour ","Round ")+round,h("small",null,b?nm(b.land):truce?tr("Trêve","Truce"):"")),chip(1-seat)),
-    h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,onClick:()=>setSheet({k})},Icon(icon),t))),
+    h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,onClick:()=>setSheet({k})},Icon(icon),t)),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>setSheet({k:"log"})},Icon("log"))),
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
     h("main",{className:"stage"},b?h(Field,{g,sel:unit,moves,aims,hot,ready:canAct,tap:tapHex}):h(World,{g,P,cur,ready:moving,tap}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
-    dock,cutting,sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()));
+    dock,cutting,sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
+    tuto&&h(Coach,{key:"coach",step:tuto,go:nextStep,skip:()=>endTuto(),end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }
 if(typeof document!=="undefined"&&globalThis.ReactDOM)ReactDOM.createRoot(document.getElementById("root")).render(h(App));

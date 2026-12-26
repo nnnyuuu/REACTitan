@@ -9,14 +9,17 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 - React 18 UMD from cdnjs, no build step, no JSX (`h()` calls).
 
 ## The game
-Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `app.js` (screens). `style.css` for the look.
+Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `tuto.js` (tutorial), `app.js` (screens). `style.css` for the look.
 - Modes (`MODES`): `beginner` (19 lands, 6 per warband, battles resolved automatically: `quick`), `medium` (19 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). In the first two, strikes back are automatic (`back`).
 - Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
 - Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0, no popups.
+- Tutorial (`tuto.js`): session type `tuto`, never saved. The real rules and screens with fixed dice (`TUTO_SEED` for the battle), a scripted bot, and `Coach`: a magenta frame and a bubble that block every other tap. A change to the maps, rules or button classes can break it: play it through again. It covers the game only, not the settings. Round 1: what is on the screen, the help buttons, a first move. Round 2: latest actions, splitting, entering a tower. Round 3: a small battle that the player wins, whatever they took in the tower.
+- A shared link ending in `tuto` makes it compulsory before the first game (`titan2Learn`), once per device (`titan2Learned`); it can always be skipped.
+- One popup sums up each turn of the bot or of the other player online (`titan2Quiet` turns it off in the settings). Never in a game between two bots, nor between strikes on the board.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
-- Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own: no "×2" or "1|1" counters.
+- Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own there: no "×2" or "1|1" counters. In the bottom panel identical creatures are one card with "× 2".
 - After moving, a warband that gets no recruit is told why.
-- Pictures: `art/*.svg` by default. The owner's photos of the published game are in `private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer (local copy) sends a reduced copy to the database under a secret key with its first online game: a phone gets it from the game it joins (`g.pk`) or a `#p=` link, then keeps it. No screen to manage pictures: only an "Images / Dessins" switch under the language one, always shown (home page and game menu). Without the pictures it says how to get them. Never put that key in the repo.
+- Pictures: `art/*.svg` by default. The owner's photos of the published game are in `private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer (local copy) sends a reduced copy to the database under a secret key with its first online game: a phone gets it from the game it joins (`g.pk`) or a `#p=` link, then keeps it. No screen to manage pictures: only an "Images / Dessins" switch in the settings. Without the pictures it says how to get them. Never put that key in the repo.
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
@@ -46,12 +49,12 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page
 One device or browser tab per player online, so nobody sees the other's warbands. An ongoing game opens directly. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
-The page has only: start a game (online), play against the bot, continue, "Comment jouer" and "Partager le jeu" (a `#p=` link: home page and pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
+The page has only: play a two-player game (online), play against a bot, tutorial, settings, continue when there is a game, and two small links: "Comment jouer" and "Partager le jeu" (a `#p=` link: pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
 
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide, "Comment jouer" (goal, turn, movement), copy link, separator, home, give up, FR/EN as small text. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two.
+Home, settings (language, pictures, turn popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide (the same window as "Comment jouer"), separator, give up. Every line has an icon. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
 

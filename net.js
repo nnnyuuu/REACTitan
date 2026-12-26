@@ -78,7 +78,10 @@ const localPack=()=>new Promise(ok=>{
   if(!LOCAL)return ok(null);
   const s=document.createElement("script");s.src="private/images.pack.js";s.onload=()=>ok(globalThis.TITAN_PACK||null);s.onerror=()=>ok(null);document.head.append(s);
 });
-const PACKLINK=/#p=([0-9a-f]{38})$/;
+const PACKLINK=/[#&]p=([0-9a-f]{38})(?=&|$)/;
+// a shared link may ask for the tutorial (#tuto or #p=<key>&tuto): it then comes before the first game, once per device
+function learnLink(){if(!/[#&]tuto$/.test(location.hash))return;if(!store("titan2Learned"))store("titan2Learn","1");history.replaceState(null,"",location.pathname+location.search+location.hash.replace(/[#&]tuto$/,""))}
+const mustLearn=()=>!!store("titan2Learn");
 const packKey=()=>store("titan2Pack");
 const part=(key,i)=>api(key+i.toString(16).padStart(2,"0"));
 const shrink=src=>new Promise((ok,no)=>{const m=new Image();m.onerror=no;m.onload=()=>{const c=document.createElement("canvas");c.width=c.height=260;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#f4e8c8";x.fillRect(0,0,260,260);x.drawImage(m,0,0,260,260);ok(c.toDataURL("image/jpeg",.82))};m.src=src});
