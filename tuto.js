@@ -2,6 +2,7 @@
 // Each step points at something (at: CSS selector) and either waits for a tap on it (until) or shows a "next" button (next).
 // first: the text comes in a popup of its own; after OK only the frame stays. For targets in tall windows, which a bubble would hide.
 // free: the same popup, then the player does it alone, with nothing blocked, until (until) is true.
+// die steps are shown by the window that asks for the roll, with their text (x) in it.
 // auto steps are played for the bot; wait steps show nothing. It uses the real rules and screens: nothing here is a copy of the game.
 // In the battle the player rolls well and the bot badly, whatever is played.
 function tutoDice(g,fn){
@@ -45,7 +46,7 @@ const TUTO=[
   {next:1,at:".guides button:nth-child(2)",t:()=>tr("Aide : Créatures","Help: Creatures"),x:()=>tr("Toutes les créatures du jeu, avec leur force et leurs pouvoirs.","Every creature of the game, with its strength and powers.")},
   {next:1,at:".guides button:nth-child(3)",t:()=>tr("Aide : Recrutement","Help: Recruiting"),x:()=>tr("Quelle créature obtenir, sur quelle case.","Which creature you can get, and on which land.")},
   {next:1,at:".steps",t:()=>tr("Les étapes d’un tour","The steps of a turn"),x:()=>tr("Un tour suit toujours cet ordre : dé, déplacement, combat, recrutement. Commençons !","A turn always follows this order: die, move, battle, recruit. Let’s start!")},
-  {at:ROLL,die:3,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Touchez le bouton : le dé roule dans une fenêtre. Fermez-la ensuite avec OK.","Tap the button: the die rolls in a window. Then close it with OK.")},
+  {at:ROLL,die:3,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Votre tour commence toujours par un lancer.","Your turn always starts with a roll.")},
   {at:landAt(5),until:g=>g.w[0].h===5,t:()=>tr("Avancez de 3","Move 3"),x:()=>tr("Vous avancez exactement du nombre du dé, en suivant les petites flèches. Les cases possibles sont entourées de vert, et l’image montre ce que vous pourrez y recruter. Touchez cette plaine.","You move exactly the number rolled, following the small arrows. Possible lands are outlined in green, and the picture shows what you can recruit there. Tap this plain.")},
   {at:".offer .tile",until:g=>!!g.w[0].r,t:()=>tr("Recrutez","Recruit"),x:()=>tr("Votre compagnie a bougé : elle peut recruter. Avec un centaure dans une plaine, vous obtenez un autre centaure. Touchez-le.","Your warband moved, so it may recruit. With a centaur in a plain you get another centaur. Tap it.")},
   {at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("C’est tout pour ce premier tour.","That is all for this first round.")},
