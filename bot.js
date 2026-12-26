@@ -30,17 +30,20 @@ function danger(g,i,j){
 }
 function landScore(g,i,j,level){
   const w=g.w[i],k=foeAt(g,j,w.o),mine=strength(g,w),titan=w.c.includes("titan");
+  // the easy bot grows bolder too, from round 9 to round 25: it accepts worse odds, comes closer, and its titan fights at last
+  const late=Math.min(1,Math.max(0,g.t-16)/32);
   let v=Math.max(0,...recruits(w,LAND[j],cap(g)).map(c=>recruitWorth(g,w,c)));
   if(k>=0){
     const them=guess(g,g.w[k]),p=chance(mine,them);
-    if(!level)return p>.4+Math.random()*.3&&!titan?60:-60;
+    if(!level)return p>(.4+Math.random()*.3)*(1-late)&&(!titan||late>.6)?60:-60;
     // bolder as the game goes on, so that it comes to an end
     const push=Math.min(1,Math.max(0,g.t-8)/16);
     v=p*(them*1.3+20+g.t*1.5+push*80)-(1-p)*(mine*.7*(1-push*.5)+(titan?300:0)*(1-push*.7));
     if(titan&&p<.8-push*.3)v-=200*(1-push);
     return v;
   }
-  return level?v-.3*danger(g,i,j):v*.4+Math.random()*30;
+  if(level)return v-.3*danger(g,i,j);
+  return v*.4+Math.random()*30-late*6*Math.min(...g.w.filter(x=>x.o!==w.o).map(x=>hd(POS[x.h],POS[j])));
 }
 
 function botStep(g,level){
@@ -114,7 +117,7 @@ function battleStep(g,level){
   const b=g.b;
   if(b.phase==="move"){
     const who=b.side?b.d:b.a;
-    if(b.side&&level&&canFlee(g)&&chance(strength(g,g.w[who]),guess(g,g.w[b.a]))<.12)return finish(g,1,"flee");
+    if(b.side&&level&&canFlee(g)&&strength(g,g.w[who])<guess(g,g.w[b.a])*.25)return finish(g,1,"flee");
     const extra=canReinf(g);if(extra.length)reinforce(g,pickMax(extra,c=>val(g,c,g.w[who].o)));
     const angel=callers(g)[0];if(angel&&level)callInBattle(g,...angel);
     moveUnits(g,level);return advance(g);

@@ -22,6 +22,15 @@ function tutoGame(name){
   Object.assign(g.w[1],{h:1,sym:3,c:["titan","ogre"]});
   return g;
 }
+// Practice: one battle between two random warbands of about the same worth. Each grew like in a game, one recruit at a time.
+function practiceGame(name,hz){
+  const g=fresh({...MODES.beginner,hz,top:7,truce:0},[name,tr("Bot facile","Easy bot")],{bot:{seat:1,level:0}}),any=l=>l[Math.floor(Math.random()*l.length)],worth=c=>c.reduce((t,n)=>t+C[n][0]*C[n][1],0);
+  const band=()=>{const c=[...BASE,any(BASE)];while(c.length<7){const l=recruits({c},any(lands));if(l.length)c.push(any([l[l.length-1],any(l)]))}return c.sort((x,y)=>worth([y])-worth([x])).slice(0,5)};
+  const mine=band();let its=band();for(let k=0;k<300&&Math.abs(worth(its)/worth(mine)-1)>.1;k++)its=band();
+  const place=any(LAND.map((_,j)=>j).filter(j=>LAND[j]!=="tower"&&(!hz||HZ[LAND[j]].kinds.some(k=>["tree","bog","cliff"].includes(k)))));
+  g.w.forEach((w,o)=>{w.h=place;w.c=[mine,its][o];w.from=any([0,1,2])});
+  g.p=any([0,1]);g.ph=2;g.t=10;g.log=[];startBattle(g,g.p);settle(g);return g;
+}
 const ROLL=".actions .btn.main",GO=".actions .btn:not(.tool)",OK=".sheet footer .btn.main",landAt=j=>`[data-land="${j}"]`;
 const botTurn=(die,to,rec)=>[{auto:n=>rollDie(n,die)},{auto:n=>moveBand(n,1,to)},...(rec?[{auto:n=>recruit(n,1,rec)}]:[]),{auto:n=>endTurn(n)}];
 const TUTO=[

@@ -11,9 +11,10 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 ## The game
 Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `tuto.js` (tutorial), `app.js` (screens). `style.css` for the look.
 - Modes (`MODES`): `beginner` (27 lands, 6 per warband, battles on the board without obstacles, 5 rounds), `medium` (27 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). Battles are always played by hand, in every mode: never resolve them automatically. In the first two, strikes back are automatic (`back`).
-- Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
+- Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It flees only hopeless battles: fleeing more often made it lose more games. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
 - Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0, no popups.
 - Tutorial (`tuto.js`): session type `tuto`, never saved. The real rules and screens with chosen dice (`tutoDice`: the player always wins the battle), a scripted bot (`tutoFoe` in battle), and `Coach`: a magenta frame and a bubble that block every other tap except the menu. `tutoPlace` keeps the bubble off its target and off the panel it talks about. Tall windows and the battle use a popup with OK first (`first`, `free`); in the battle the player then plays alone. A lost battle starts again. A change to the maps, rules or button classes can break it: play it through again. It covers the game only, not the settings. Round 1: what is on the screen, the help buttons, a first move. Round 2: latest actions, splitting, entering a tower. Round 3: a small battle that the player wins, whatever they took in the tower.
+- Practice (`practiceGame()`, session type `practice`, never saved): opened from the battle guide, only on the home page. One battle against the easy bot, two random warbands of about the same worth, without titans, obstacles optional.
 - A shared link ending in `tuto` makes it compulsory before the first game (`titan2Learn`), once per device (`titan2Learned`). No skip button in the bubbles (tapped by mistake): leaving is in the menu, with a confirmation.
 - One popup sums up each turn of the bot or of the other player online (`titan2Quiet` turns it off in the settings). Never in a game between two bots, nor between strikes on the board.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
@@ -52,12 +53,12 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page
 One device or browser tab per player online, so nobody sees the other's warbands. An ongoing game opens directly. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
-The page has only: play a two-player game (online), play against a bot, tutorial, settings, continue when there is a game, and two small links: "Comment jouer" and "Partager le jeu" (a `#p=` link: pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
+The page has only: play a two-player game (online), play against a bot, tutorial, battle guide, then apart from them the settings, continue when there is a game, and a small link: "Partager le jeu" (a `#p=` link: pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
 
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Home, settings (language, pictures, turn popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide (the same window as "Comment jouer"), separator, give up. Every line has an icon. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
+Home, settings (language, pictures, turn popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide, battle guide, separator, give up. Every line has an icon. Keep that order. In a battle the battle guide replaces the movement guide among the buttons. Three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
 
