@@ -34,7 +34,7 @@ Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), mu
 - Map size is configurable (27 or 96 lands), also d4 or d6, warband limit, opening truce.
 - Teleport triggers on the highest face of the chosen die. Tower range is 6 steps on the 96-land map, 2 steps on the small one.
 - Not done: negotiated settlements, limited creature supply, choosing a higher strike number for carry-over. Angels won by points are added automatically.
-- Terrain effects are a new-game option (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`).
+- Terrain effects are chosen for each new game (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`). Each mode only sets the default.
 
 ## Small map (`cfg.size` 2)
 `setWheels()`: wheels of six lands side by side, some with a tower as a hub, the others hollow. Outer lands turn one way, inner ones the other, spokes go both ways. Land indexes: 0 top tower, 1 bottom tower, 2 center, then four per wheel (spoke, two outer, inner). Whatever changes: no land may send a warband back where it came from, every land must have a move with every roll, and both halves must stay identical (fair).
