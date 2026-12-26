@@ -44,12 +44,12 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page
 One device or browser tab per player online, so nobody sees the other's warbands. An ongoing game opens directly. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
-The page has only: start a game (online), play against the bot, continue. No "join" button: joining is opening the invite link. No link to pictures.
+The page has only: start a game (online), play against the bot, continue, and the three guides. Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
 
-A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
+Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide, how to play, copy link, separator, home, give up, FR/EN as small text. Keep that order.
+Creature guide, recruiting guide, movement guide, copy link, separator, home, give up, FR/EN as small text. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
