@@ -1,4 +1,4 @@
-// Rules of the game, without any display. Taken from v1, which was checked against the owner's copy of Titan.
+// Rules of the game, without any display. Checked against the owner's copy of Titan.
 // Game state g: v version, cfg options, n names, t turn, p active player, ph phase (0 split and roll, 1 move, 2 fight, 3 recruit),
 // roll, s scores, w warbands (o owner, h land, c creatures, sym emblem), b battle or null, win null | 0 | 1 | 2 (draw), log newest first,
 // bot {seat, level} in solo games.
