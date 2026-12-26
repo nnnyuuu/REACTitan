@@ -16,6 +16,10 @@ function recruitWorth(g,w,c){
   lands.forEach(k=>{const[,chain,need]=T[k],i=chain.indexOf(c);if(i>=0&&i<need.length)v+=(n===need[i]?.35:n<need[i]?.15:0)*val(g,chain[i+1],w.o)});
   return v;
 }
+// weight of the danger on the map for the hard bot: with twice as much it lost more games
+const FEAR=.15;
+// the bot stops splitting by choice once it has this many warbands (only matters on the big map)
+const BANDS=5;
 // how much a warband risks by standing on land j until its next turn
 function danger(g,i,j){
   const w=g.w[i],mine=strength(g,w),stake=mine+(w.c.includes("titan")?350:0);
@@ -42,7 +46,7 @@ function landScore(g,i,j,level){
     if(titan&&p<.8-push*.3)v-=200*(1-push);
     return v;
   }
-  if(level)return v-.3*danger(g,i,j);
+  if(level)return v-FEAR*danger(g,i,j);
   return v*.4+Math.random()*30-late*6*Math.min(...g.w.filter(x=>x.o!==w.o).map(x=>hd(POS[x.h],POS[j])));
 }
 
@@ -54,7 +58,8 @@ function botStep(g,level){
     if(rec){const[i,l]=rec;return recruit(g,i,level?pickMax(l,c=>recruitWorth(g,g.w[i],c)):anyOf(l))}
   }
   if(g.ph===0){
-    const must=own.find(i=>mustSplit(g,i));
+    // a full warband cannot recruit any more: split it, even where the rules do not ask for it. Not beyond BANDS warbands: its turns would be long to follow
+    const must=own.find(i=>mustSplit(g,i)||(g.w[i].c.length>=cap(g)&&canSplit(g,i)&&own.length<BANDS));
     if(must!==undefined)return splitBand(g,must,parting(g,must,level));
     return rollDie(g,1+Math.floor(Math.random()*g.cfg.die));
   }
@@ -62,7 +67,7 @@ function botStep(g,level){
     const seen=masked(g,me),list=movable(g).flatMap(i=>Object.keys(paths(g,i)).map(j=>({i,j:+j})));
     if(!list.length)return endMove(g);
     const stay=new Map();
-    const gain=m=>{if(!level)return landScore(seen,m.i,m.j,0);if(!stay.has(m.i))stay.set(m.i,-.3*danger(seen,m.i,g.w[m.i].h)-8);return landScore(seen,m.i,m.j,1)-stay.get(m.i)};
+    const gain=m=>{if(!level)return landScore(seen,m.i,m.j,0);if(!stay.has(m.i))stay.set(m.i,-FEAR*danger(seen,m.i,g.w[m.i].h)-8);return landScore(seen,m.i,m.j,1)-stay.get(m.i)};
     list.forEach(m=>m.v=gain(m));
     const best=pickMax(list,m=>m.v);
     if(best.v<=0&&mayStop(g))return endMove(g);
