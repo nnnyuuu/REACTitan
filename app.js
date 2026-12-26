@@ -287,7 +287,17 @@ function App(){
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
-    return h(Sheet,{title:"Menu",close:shut},h("nav",null,item(tr("Guide des créatures","Creature guide"),()=>setSheet({k:"creatures"})),item(tr("Guide de recrutement","Recruiting guide"),()=>setSheet({k:"recruiting"})),item(tr("Comment jouer","How to play"),()=>setSheet({k:"moving"})),live&&!g.quit&&item(tr("Copier le lien de la partie","Copy game link"),()=>{setCopied("");setSheet({k:"invite"})}),h("hr"),item(tr("Accueil","Home"),()=>{setSheet(null);setHome(true)}),b&&!wait&&item(tr("Abandonner ce combat","Concede this battle"),()=>giveBattle("yield")),!over&&(!live||synced)&&item(tr("Abandonner la partie","Give up the game"),giveUp),item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear")));
+    return h(Sheet,{title:"Menu",close:shut},h("nav",null,
+      item(tr("Accueil","Home"),()=>{setSheet(null);setHome(true)},"home"),
+      item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),
+      live&&!g.quit&&item(tr("Copier le lien de la partie","Copy game link"),()=>{setCopied("");setSheet({k:"invite"})},"online"),
+      h("hr",{key:"a"}),
+      item(tr("Guide des créatures","Creature guide"),()=>setSheet({k:"creatures"}),"dragon"),
+      item(tr("Guide de recrutement","Recruiting guide"),()=>setSheet({k:"recruiting"}),"recruit"),
+      item(tr("Guide de mouvement","Movement guide"),()=>setSheet({k:"moving"}),"foot"),
+      !over&&h("hr",{key:"b"}),
+      b&&!wait&&item(tr("Abandonner ce combat","Concede this battle"),()=>giveBattle("yield"),"fight"),
+      !over&&(!live||synced)&&item(tr("Abandonner la partie","Give up the game"),giveUp,"flag")));
   };
 
   // splitting: two groups, tap a creature to send it to the other one

@@ -54,7 +54,7 @@ The page has only: play a two-player game (online), play against a bot, tutorial
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide, "Comment jouer" (goal, turn, movement), copy link, separator, home, give up, settings (language, pictures, turn popups; also on the home page). Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
+Home, settings (language, pictures, turn popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide (the same window as "Comment jouer"), separator, give up. Every line has an icon. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
 
