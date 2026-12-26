@@ -40,12 +40,49 @@ const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
 const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
 
+// Size of the drawing of the map
+const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
+// The map in its own frame: it scrolls, and zooms with two fingers, ctrl + wheel or the buttons. Nothing else on the screen moves.
+// zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
+function MapView({points,draw}){
+  const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
+  // x, y: the point of the frame that stays still
+  const zoomTo=(v,x,y)=>{
+    const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;
+    v=Math.max(1,Math.min(3,v));const q=e.getBoundingClientRect(),r=s.getBoundingClientRect(),fx=(x-r.left+q.left)/r.width,fy=(y-r.top+q.top)/r.height;
+    s.style.width=n.W*n.fit*v+"px";s.style.height=n.H*n.fit*v+"px";const t=s.getBoundingClientRect();
+    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;setZoom(v);store("titan2Zoom",v);
+  };
+  useEffect(()=>{
+    const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
+    const watch=new ResizeObserver(size);watch.observe(e);let from=null;
+    const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
+    const start=v=>{from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
+    const wheel=v=>{if(!v.ctrlKey)return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY/300),v.clientX-q.left,v.clientY-q.top)};
+    e.addEventListener("touchstart",start,{passive:true});e.addEventListener("touchmove",move,{passive:false});e.addEventListener("wheel",wheel,{passive:false});
+    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel)};
+  },[]);
+  // follow what matters: the chosen warband and the lands it can reach, or the place where the other side acts
+  useEffect(()=>{
+    const e=el.current;if(!fit)return;
+    if(!el.seen){el.seen=1;e.scrollLeft=(e.scrollWidth-e.clientWidth)/2;e.scrollTop=(e.scrollHeight-e.clientHeight)/2}
+    if(!points.length)return;
+    const aim=[[0,W,e.scrollLeft,box[0]],[1,H,e.scrollTop,box[1]]].map(([k,full,at,size])=>{
+      const k0=fit*z,l=points.map(j=>(mid(POS[j])[k]+full/2)*k0),pad=42*k0,lo=Math.min(...l)-pad,hi=Math.max(...l)+pad;
+      return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
+    e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+  },[points+"",fit>0,MAP]);
+  const by=k=>()=>box&&zoomTo(z*k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
+    h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
+}
 // the map. P: lands the selected warband can reach
 // spot: the land where the other side acts, {at,o}. aimed: the land tapped once, a second tap goes there
-function World({g,P,cur,ready,tap,spot,aimed}){
-  const big=g.cfg.size===BIG,W=big?1060:464,H=big?950:490;
+function World({g,P,cur,ready,tap,spot,aimed,style}){
+  const big=g.cfg.size===BIG,[W,H]=mapSize();
   const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?(j===aimed?tr("Aller en ","Go to "):tr("Voir ","Look at "))+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
-  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":"")},
+  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":""),style},
     h("defs",null,h("linearGradient",{id:"shade",x1:0,y1:0,x2:0,y2:1},h("stop",{offset:0,stopColor:"#fff",stopOpacity:.16}),h("stop",{offset:1,stopColor:"#000",stopOpacity:.24}))),
     POS.map((p,j)=>{const[x,y]=mid(p),k=LAND[j],here=g.w.some(w=>w.h===j);
       return h("g",{key:j,className:"land"+(P[j]?" go":g.w[cur]&&g.w[cur].h===j?" from":""),"data-land":j,...keys(j,()=>tap(j))},h("polygon",{points:outline(p),fill:T[k][0]}),h("polygon",{points:outline(p),fill:"url(#shade)"}),
