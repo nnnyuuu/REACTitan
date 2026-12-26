@@ -32,3 +32,9 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 - Check with `node --check v2/game.js`.
 - Public repo: art must be original. Never commit photos, scans or crops of the published game.
 - Menu > debug mode shows all warbands and adds "auto-resolve" in battles.
+
+## Git workflow
+- Never commit on or push to `main`: it is protected on GitHub. GitHub Pages publishes from it.
+- Start from an up-to-date `main`, create `feature/<short-name>`, commit there. The owner opens and merges the pull request; never merge it for them.
+- Commits use the repo-local placeholder author, so the owner's name and email stay private.
+- Pages carry a `noindex` tag on purpose: the repo is public but should stay discreet.
