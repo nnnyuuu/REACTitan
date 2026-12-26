@@ -14,6 +14,6 @@ Choose Commencez une partie, then send the invite link once. One device or brows
 The address is public by design. The secret is the 40-character game code in the invite link: never commit it.
 
 ## Modes
-- Débutant: small map, battles resolve by themselves.
+- Débutant: small map, battles on a simple board without obstacles.
 - Intermédiaire: small map, battles on the board with obstacles.
 - Avancé (computer only): the original 96-land map with all the rules.
