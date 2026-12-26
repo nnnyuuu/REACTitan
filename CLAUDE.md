@@ -13,15 +13,18 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
 ## Simplified on purpose, do not "fix"
-- Modes (`MODES`): `simple` (19 lands, no terrain effects, to learn), `mobile` (19 lands, 6 starting creatures, warbands of 5, 5 battle rounds, obstacles only), `desktop` ("Classique", 37 lands, warbands of 7, all terrain effects). All use a d6. Titan counts above apply to `desktop`.
+- Modes (`MODES`): `simple` (19 lands, no terrain effects, to learn), `mobile` (19 lands, 6 starting creatures, warbands of 5, 5 battle rounds, obstacles only), `desktop` ("Classique", the original 96 lands, warbands of 7, all terrain effects). All use a d6. Titan counts above apply to `desktop`.
 - `simple` and `mobile` must be phone friendly. `desktop` is for computers only: hidden from the popup on small screens, full-width layout (`.app.wide`).
 - Splitting (`cfg.lax`): `simple` and `mobile` have no split on turn 1, then only a full warband must split (`mustSplit()`). `desktop` keeps the forced 4/4.
-- The original map has 96 lands. Not built: the owner's photos are too small to read its signs.
+- Entry side in battle (`from`) is one distinct side per neighbour, not checked against the printed board.
 - No reroll: the owner sees it as cheating.
-- Small configurable map (19 or 37 lands), d4 or d6, warband limit, opening truce.
-- Teleport triggers on the highest face of the chosen die; its land range is the map size, not 6.
+- Map size is configurable (19, 37 or 96 lands), also d4 or d6, warband limit, opening truce.
+- Teleport triggers on the highest face of the chosen die. Tower range is 6 steps on the 96-land map, the map size on the small ones.
 - Not done: negotiated settlements, limited creature supply, choosing a higher strike number for carry-over. Angels won by points are added automatically.
 - Terrain effects are a new-game option (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`).
+
+## Original map (`cfg.size` 5)
+`setWorld()` was transcribed from a picture of the real board; every terrain was checked against its colours. Land indexes: 0-5 towers, 6-11 inner ring (1000-6000), 12-53 middle track (1-42), 54-95 outer track (101-142). Outer track turns clockwise, middle track counterclockwise. Signs repeat every 60 degrees. `mid()` and `outline()` draw it.
 
 ## Battle boards
 27 flat-top hexes, columns A-F, numbered from the top (`spot("C2")`). `BOARDS` was transcribed from photos of the real boards. Marks on a hex side belong to the higher hex. `odds()` returns the number to roll and dice for any strike. Shots may cross a marked side only if the shooter or target stands on its top; shading (elevation) is not modelled.

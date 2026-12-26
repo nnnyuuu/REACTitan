@@ -19,4 +19,4 @@ To replace a picture, put a square `dragon.png` (or `.jpg`) in `v1/art/`. It is 
 ## Modes
 - Simplifié: small map, battles without terrain.
 - Classique mobile: quick game, small map, smaller warbands, short battles.
-- Classique (computer only): large map, full warbands, all terrain effects.
+- Classique (computer only): the original 96-land map, full warbands, all terrain effects.
