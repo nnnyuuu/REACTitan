@@ -2,7 +2,7 @@
 // Each step points at something (at: CSS selector) and either waits for a tap on it (until) or shows a "next" button (next).
 // first: the text comes in a popup of its own; after OK only the frame stays. For targets in tall windows, which a bubble would hide.
 // free: the same popup, then the player does it alone, with nothing blocked, until (until) is true.
-// die steps are shown by the window that asks for the roll, with their text (x) in it.
+// pop steps are shown by the window of the main action (todo in app.js), with their text (x) in it.
 // auto steps are played for the bot; wait steps show nothing. It uses the real rules and screens: nothing here is a copy of the game.
 // In the battle the player rolls well and the bot badly, whatever is played.
 function tutoDice(g,fn){
@@ -46,31 +46,31 @@ const TUTO=[
   {next:1,at:".guides button:nth-child(2)",t:()=>tr("Aide : Créatures","Help: Creatures"),x:()=>tr("Toutes les créatures du jeu, avec leur force et leurs pouvoirs.","Every creature of the game, with its strength and powers.")},
   {next:1,at:".guides button:nth-child(3)",t:()=>tr("Aide : Recrutement","Help: Recruiting"),x:()=>tr("Quelle créature obtenir, sur quelle case.","Which creature you can get, and on which land.")},
   {next:1,at:".steps",t:()=>tr("Les étapes d’un tour","The steps of a turn"),x:()=>tr("Un tour suit toujours cet ordre : dé, déplacement, combat, recrutement. Commençons !","A turn always follows this order: die, move, battle, recruit. Let’s start!")},
-  {at:ROLL,die:3,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Votre tour commence toujours par un lancer.","Your turn always starts with a roll.")},
+  {pop:1,at:ROLL,die:3,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Votre tour commence toujours par un lancer.","Your turn always starts with a roll.")},
   {at:landAt(5),until:g=>g.w[0].h===5,t:()=>tr("Avancez de 3","Move 3"),x:()=>tr("Vous avancez exactement du nombre du dé, en suivant les petites flèches. Les cases possibles sont entourées de vert, et l’image montre ce que vous pourrez y recruter. Touchez cette plaine.","You move exactly the number rolled, following the small arrows. Possible lands are outlined in green, and the picture shows what you can recruit there. Tap this plain.")},
-  {at:".offer .tile",until:g=>!!g.w[0].r,t:()=>tr("Recrutez","Recruit"),x:()=>tr("Votre compagnie a bougé : elle peut recruter. Avec un centaure dans une plaine, vous obtenez un autre centaure. Touchez-le.","Your warband moved, so it may recruit. With a centaur in a plain you get another centaur. Tap it.")},
-  {at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("C’est tout pour ce premier tour.","That is all for this first round.")},
+  {pop:1,at:".offer .tile",until:g=>!!g.w[0].r,t:()=>tr("Recrutez","Recruit"),x:()=>tr("Votre compagnie a bougé : elle peut recruter. Avec un centaure dans une plaine, vous obtenez un autre centaure.","Your warband moved, so it may recruit. With a centaur in a plain you get another centaur.")},
+  {pop:1,at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("C’est tout pour ce premier tour.","That is all for this first round.")},
   ...botTurn(2,18),
   // round 2: latest actions, splitting, a tower
   {at:OK,until:(g,u)=>!u.sheet,t:()=>tr("Le tour du bot","The bot’s turn"),x:()=>tr("Après chaque tour adverse, ce résumé dit ce qui s’est passé.","After each enemy turn, this summary says what happened.")},
   {at:".guides .only",until:(g,u)=>!!u.sheet&&u.sheet.k==="log",t:()=>tr("Dernières actions","Latest actions"),x:()=>tr("Vous avez manqué quelque chose ? Touchez ce bouton.","Missed something? Tap this button.")},
   {at:".sheet .x",first:1,until:(g,u)=>!u.sheet,t:()=>tr("Tout est noté","It is all written down"),x:()=>tr("Les actions des deux joueurs, tour par tour, la plus récente en haut. Fermez la fenêtre.","The actions of both players, round by round, the most recent at the top. Close the window.")},
-  {at:ROLL,until:(g,u)=>!!u.parting,t:()=>tr("Compagnie pleine","Full warband"),x:()=>tr("× 2 veut dire que vous avez deux centaures. Avec 6 créatures, votre compagnie est pleine et ne peut plus recruter. Il faut la scinder : deux compagnies recrutent deux fois plus.","× 2 means that you have two centaurs. With 6 creatures your warband is full and cannot recruit any more. It has to be split: two warbands recruit twice as much.")},
+  {pop:1,at:ROLL,until:(g,u)=>!!u.parting,t:()=>tr("Compagnie pleine","Full warband"),x:()=>tr("× 2 veut dire que vous avez deux centaures. Avec 6 créatures, votre compagnie est pleine et ne peut plus recruter. Il faut la scinder : deux compagnies recrutent deux fois plus.","× 2 means that you have two centaurs. With 6 creatures your warband is full and cannot recruit any more. It has to be split: two warbands recruit twice as much.")},
   {at:OK,first:1,until:g=>g.w.length>2,t:()=>tr("Deux groupes","Two groups"),x:()=>tr("En haut celles qui restent, en bas celles qui partent. Toucher une créature la change de groupe. Les groupes sont déjà prêts : confirmez.","Above, those that stay; below, those that leave. Tapping a creature moves it to the other group. The groups are ready: confirm.")},
-  {at:ROLL,die:1,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Vous avez maintenant deux compagnies. Un seul lancer sert aux deux.","You now have two warbands. One roll is used for both.")},
+  {pop:1,at:ROLL,die:1,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Vous avez maintenant deux compagnies. Un seul lancer sert aux deux.","You now have two warbands. One roll is used for both.")},
   {at:".crew .own button:nth-of-type(2)",until:(g,u)=>u.sel===2,t:()=>tr("Choisissez une compagnie","Choose a warband"),x:()=>tr("Toutes les compagnies sont à gauche de la carte, avec leur nombre de créatures. Touchez celle qui part. Votre titan reste à l’abri dans l’autre.","All the warbands are on the left of the map, with their number of creatures. Tap the one that leaves. Your titan stays safe in the other.")},
   {at:landAt(0),until:g=>g.w[2].h===0,t:()=>tr("Entrez dans la tour","Enter the tower"),x:()=>tr("On entre dans une tour seulement depuis une case voisine, avec un 1. C’est votre chance : touchez-la.","You enter a tower only from a land next to it, with a 1. This is your chance: tap it.")},
-  {at:GO,skip:g=>g.ph!==1,until:g=>g.ph!==1,t:()=>tr("L’autre peut rester","The other may stay"),x:()=>tr("Une seule compagnie doit bouger à chaque tour. Terminez les déplacements.","Only one warband has to move each turn. Finish moving.")},
-  {at:".offer .tiles",until:g=>!!g.w[2].r,t:()=>tr("Cadeau de la tour","A gift from the tower"),x:()=>tr("Une tour offre une créature gratuite. Touchez celle que vous voulez.","A tower offers a free creature. Tap the one you want.")},
-  {at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("Au bot de jouer.","The bot plays next.")},
+  {pop:1,at:GO,skip:g=>g.ph!==1,until:g=>g.ph!==1,t:()=>tr("L’autre peut rester","The other may stay"),x:()=>tr("Une seule compagnie doit bouger à chaque tour. Terminez les déplacements.","Only one warband has to move each turn. Finish moving.")},
+  {pop:1,at:".offer .tiles",until:g=>!!g.w[2].r,t:()=>tr("Cadeau de la tour","A gift from the tower"),x:()=>tr("Une tour offre une créature gratuite. Touchez celle que vous voulez, puis recrutez-la.","A tower offers a free creature. Tap the one you want, then recruit it.")},
+  {pop:1,at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("Au bot de jouer.","The bot plays next.")},
   ...botTurn(2,6),
   // round 3: a small battle, won by the player
   {at:OK,until:(g,u)=>!u.sheet,t:()=>tr("Il s’approche","It is getting closer"),x:()=>tr("Le bot est maintenant à votre portée !","The bot is now within your reach!")},
-  {at:ROLL,die:2,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Il vous faut un 2 pour l’atteindre…","You need a 2 to reach it…")},
+  {pop:1,at:ROLL,die:2,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Il vous faut un 2 pour l’atteindre…","You need a 2 to reach it…")},
   {at:".crew .own button:nth-of-type(2)",until:(g,u)=>u.sel===2,t:()=>tr("Un 2 !","A 2!"),x:()=>tr("Choisissez la compagnie de la tour.","Choose the warband in the tower.")},
   {at:landAt(6),until:g=>g.w[2].h===6,t:()=>tr("Attaquez","Attack"),x:()=>tr("Arriver sur une case ennemie lance un combat. Vous êtes 4 contre 2 : touchez la compagnie du bot.","Landing on an enemy starts a battle. You are 4 against 2: tap the bot’s warband.")},
-  {at:GO,skip:g=>g.ph!==1,until:g=>g.ph!==1,t:()=>tr("Terminez les déplacements","Finish moving"),x:()=>tr("Le combat vient ensuite.","The battle comes next.")},
-  {battle:1,at:".dock .scroll .btn.main",until:g=>!!g.b,t:()=>tr("Au combat !","To battle!"),x:()=>tr("Touchez le bouton pour ouvrir le plateau de combat.","Tap the button to open the battle board.")},
+  {pop:1,at:GO,skip:g=>g.ph!==1,until:g=>g.ph!==1,t:()=>tr("Terminez les déplacements","Finish moving"),x:()=>tr("Le combat vient ensuite.","The battle comes next.")},
+  {pop:1,battle:1,at:".dock .scroll .btn.main",until:g=>!!g.b,t:()=>tr("Au combat !","To battle!"),x:()=>tr("Touchez le bouton pour ouvrir le plateau de combat.","Tap the button to open the battle board.")},
   {wait:1,fight:1,until:g=>actor(g)===0},
   {free:1,fight:1,until:g=>!g.b||g.b.phase!=="move"||g.b.side!==0,t:()=>tr("Placez vos créatures","Place your creatures"),x:()=>tr("Touchez une case verte pour faire entrer la créature choisie. Collez-la à un ennemi, puis passez à la suivante. Terminez quand elles sont toutes entrées. Sur chacune : sa vie à gauche, son habileté à droite.","Tap a green hex to bring in the chosen creature. Put it right next to an enemy, then do the next one. Finish when they are all in. On each one: health on the left, skill on the right.")},
   {wait:1,fight:1,until:g=>g.win!==null||(g.b&&actor(g)===0)},
