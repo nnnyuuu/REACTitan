@@ -49,7 +49,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-act
 .hidden-band,.offer{display:flex;align-items:center;gap:10px;min-width:0}.offer .tiles{min-width:0}.about{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:14px}.about span{display:flex;align-items:center;gap:4px;color:var(--soft)}.about .icon{width:15px;height:15px}
 
 /* events and dice */
-.feed{display:grid;gap:6px}.event{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--raise);font-size:14px}
+.feed{display:grid;gap:6px}.round-line{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--gold);margin:4px 0 2px}.round-line::before,.round-line::after{content:"";flex:1;border-top:1px solid var(--line)}.event{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--raise);font-size:14px}
 .die{width:20px;height:20px}.die rect{fill:var(--paper)}.die circle{fill:var(--ink)}.die.ok rect{fill:#f0b429}.die.miss{opacity:.45}.event>.die{width:34px;height:34px;flex:none}.btn .die,.with-die .die{width:26px;height:26px}.dice{display:flex;flex-wrap:wrap;gap:3px;margin:3px 0}
 .quick{display:grid;gap:12px}.quick>p{display:flex;gap:8px;font-weight:600}.side{border-left:4px solid;padding-left:10px;min-width:0}.side small{color:var(--soft);font-weight:400}.quick .tiles{flex-wrap:wrap}
 @media(prefers-reduced-motion:no-preference){.die.roll{animation:tumble .5s linear}.die.pop{animation:pop .25s ease-out both}.feed{animation:rise .2s ease-out}.sheet{animation:up .2s ease-out}.band{transition:transform .35s ease}

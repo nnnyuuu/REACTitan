@@ -9,9 +9,13 @@ const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h
 
 // ---- what happened
 const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
+const real=e=>e[0]!=="turn";
+// the log, newest first, cut into rounds (one turn of each player)
+function rounds(g){let t=g.t;const out=[];g.log.forEach(e=>{if(!real(e))return t--;const n=Math.floor(t/2)+1,last=out[out.length-1];if(last&&last.n===n)last.l.push(e);else out.push({n,l:[e]})});return out}
 function Happened({e,brief}){
   const[k,a,b,c,d,r,hits,dead]=e;
   const line=(icon,...x)=>h("div",{className:"event"},icon&&Icon(icon),h("div",null,...x));
+  if(k==="turn")return null;
   if(k==="start")return line("lord",a+tr(" commence."," goes first."));
   if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,a+tr(" lance le dé : "," rolls: "),h("b",null,b)));
   if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,a+tr(" recrute : "," recruits: "),h("b",null,nm(b))));
@@ -75,7 +79,7 @@ function App(){
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
   const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true})),[pop,setPop]=useState(()=>store("titan2Quiet")?0:1),[step,setStep]=useState(0);
-  const wire=useRef(null),past=useRef([]),big=useRef(false);
+  const wire=useRef(null),past=useRef([]),big=useRef(false),explain=useRef(1);explain.current=pop;
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
   setMap(g.cfg.size);
 
@@ -95,7 +99,7 @@ function App(){
   const duel=!!(session&&session.type==="bot"&&g.bot&&g.bot.both);// two bots play each other, seen from the first one's side
   const me=actor(g),wait=over||duel||me!==seat||(live&&!synced);
   const clear=()=>{pick(null);setParting(null);setFeed({k:0,l:[]});past.current=[]};
-  const show=l=>l.length&&setFeed(x=>({k:x.k+1,l}));
+  const show=all=>{const l=all.filter(real);return l.length&&setFeed(x=>({k:x.k+1,l}))};
 
   useEffect(()=>{
     if(!live)return;setSynced(false);setNet("off");
@@ -103,9 +107,11 @@ function App(){
       const pics=gotKey(x.pk);if(pics)pics.catch(()=>{});
       if(x.quit){forget(session.code);if(first){clear();setSession(null);setHome(true);return setSheet({k:"ended",n:[x.n[1-x.win],x.n[x.win]]})}}
       past.current=[];pick(null);setParting(null);set(x);setSynced(true);
-      const news=x.news?x.log.slice(0,x.news).reverse():[];
-      if(x.b||x.acc)show(x.log.slice(0,Math.min(3,x.acc||x.news||0)).reverse());
-      else if(news.length&&(actor(x)===session.seat||x.win!==null))setSheet(s=>s&&s.k==="invite"&&x.t<1?s:{k:"report",l:news,since:!first});
+      const news=x.news?x.log.slice(0,x.news).filter(real).reverse():[];
+      // the other player's turn is told in one popup, like the bot's; battles on the board are followed directly
+      const told=news.length>0&&(x.win!==null||(actor(x)===session.seat&&(!x.b||news.some(e=>e[0]==="battle"))));
+      if(told&&(explain.current||x.win!==null))setSheet(s=>s&&s.k==="invite"&&x.t<1?s:{k:"report",l:news,foe:1});
+      else if(told||x.b||x.acc)show(x.log.slice(0,x.acc||x.news||0).reverse());
       else if(!first)setSheet(s=>s&&s.k==="invite"?null:s);
     },setNet);
     return()=>wire.current.close();
@@ -124,7 +130,7 @@ function App(){
     // no need to repeat what the player just did on the map
     show(ev.filter(e=>!(["move","split"].includes(e[0])&&e[5]===seat)));
     // the bot's turn is told in one popup, when the player is up again; battles on the board are followed directly
-    const told=botDid&&turn?n.log.slice(0,n.news).reverse():[];
+    const told=botDid&&turn?n.log.slice(0,n.news).filter(real).reverse():[];
     if(told.length&&(!n.b||told.some(e=>e[0]==="battle")))return setSheet({k:"report",l:told,bot:1});
     big.current=ev.some(e=>["quick","win","draw"].includes(e[0]));
     if(!duel&&big.current&&(!botDid||n.win!==null))setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
@@ -268,7 +274,7 @@ function App(){
     if(k==="share"){const key=packKey();return h(Sheet,{title:tr("Partager le jeu","Share the game"),close:shut,foot:!sheet.busy&&Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),()=>{const l=[key&&"p="+key,f.learn&&"tuto"].filter(Boolean).join("&");send(page()+(l&&"#"+l))},"main","online")},sheet.busy?h("p",null,tr("Préparation des images…","Preparing the pictures…")):[h("p",{key:"a"},tr("Ce lien ouvre l’accueil du jeu, pour jouer contre le bot autant qu’on veut.","This link opens the home page of the game, to play against the bot as much as you like.")),h("p",{key:"b",className:key?"soft":"bad"},key?tr("Il apporte aussi les images. Gardez-le entre vous.","It also brings the pictures. Keep it between you."):tr("Sans les images : cet appareil ne peut pas les envoyer.","Without the pictures: this device cannot send them.")),h("div",{key:"learn"},Switch(tr("Commencer par le tutoriel","Start with the tutorial"),f.learn,()=>{setCopied("");setF({...f,learn:!f.learn})}),h("p",{className:"soft"},f.learn?tr("Il passe avant la première partie. On peut le sauter.","It comes before the first game. It can be skipped."):tr("Le tutoriel reste offert sur l’accueil.","The tutorial stays available on the home page."))),copied&&h("textarea",{key:"c",readOnly:true,rows:3,value:copied,"aria-label":tr("Lien du jeu","Game link"),onFocus:e=>e.target.select()})])}
     if(k==="wait")return h(Sheet,{title:tr("Création de la partie…","Creating the game…")});
     if(k==="error")return h(Sheet,{title:tr("Partie non créée","Game not created"),close:shut},h("p",null,sheet.deny?tr("La base de données a refusé la partie. Vérifiez ses règles.","The database refused the game. Check its rules."):tr("La base de données ne répond pas. Vérifiez votre connexion, puis réessayez.","The database does not answer. Check your connection, then try again.")));
-    if(k==="report")return h(Sheet,{title:sheet.bot?tr("Le tour du bot","The bot’s turn"):sheet.since?tr("Pendant le tour adverse","During the enemy turn"):tr("Résultat","Result"),close:shut,foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Happened,{key:i,e})));
+    if(k==="report")return h(Sheet,{title:sheet.bot?tr("Le tour du bot","The bot’s turn"):sheet.foe?tr("Le tour de ","The turn of ")+g.n[1-seat]:tr("Résultat","Result"),close:shut,foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Happened,{key:i,e})));
     if(k==="ended")return h(Sheet,{title:tr("Partie terminée","Game over"),close:shut,foot:Btn(tr("Fermer","Close"),shut,"main")},h("p",null,sheet.n[0]+tr(" a abandonné. Victoire : "," gave up. Winner: ")+sheet.n[1]+"."));
     if(k==="ask")return h(Sheet,{title:sheet.title,close:shut,foot:[Btn(sheet.yes,sheet.go,"main"),Btn(tr("Annuler","Cancel"),shut,"quiet")]},h("p",null,sheet.text));
     if(k==="creature")return h(Sheet,{title:nm(sheet.n),close:sheet.from?()=>setSheet({k:sheet.from}):shut},h(Creature,{n:sheet.n}));
@@ -276,8 +282,8 @@ function App(){
     if(k==="recruiting")return h(Sheet,{title:tr("Guide de recrutement","Recruiting guide"),close:shut,big:true},h(Recruiting));
     if(k==="moving")return h(Sheet,{title:tr("Comment jouer","How to play"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
-    if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("La plus récente est en haut.","The most recent is at the top.")),h("div",{className:"feed"},g.log.map((e,i)=>h(Happened,{key:g.log.length-i,e,brief:1}))));
-    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Switch(tr("Expliquer les tours du bot","Explain the bot’s turns"),pop,()=>{store("titan2Quiet",pop?"1":null);setPop(pop?0:1)}),h("p",{className:"soft"},tr("Après chaque tour du bot, une fenêtre résume ce qu’il a fait.","After each of the bot’s turns, a window sums up what it did.")));
+    if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("La plus récente est en haut.","The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Happened,{key:i,e,brief:1})))));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Switch(tr("Expliquer les tours adverses","Explain the other side’s turns"),pop,()=>{store("titan2Quiet",pop?"1":null);setPop(pop?0:1)}),h("p",{className:"soft"},tr("Après chaque tour du bot ou de l’autre joueur, une fenêtre résume ce qui s’est passé.","After each turn of the bot or the other player, a window sums up what happened.")));
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);

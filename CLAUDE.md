@@ -15,7 +15,7 @@ Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no 
 - Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0, no popups.
 - Tutorial (`tuto.js`): session type `tuto`, never saved. The real rules and screens with fixed dice (`TUTO_SEED` for the battle), a scripted bot, and `Coach`: a magenta frame and a bubble that block every other tap. A change to the maps, rules or button classes can break it: play it through again. It covers the game only, not the settings.
 - A shared link ending in `tuto` makes it compulsory before the first game (`titan2Learn`), once per device (`titan2Learned`); it can always be skipped.
-- Bot games: one popup sums up each bot turn (`titan2Quiet` turns it off in the settings). Never in a game between two bots, nor between strikes on the board.
+- One popup sums up each turn of the bot or of the other player online (`titan2Quiet` turns it off in the settings). Never in a game between two bots, nor between strikes on the board.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own there: no "×2" or "1|1" counters. In the bottom panel identical creatures are one card with "× 2".
 - After moving, a warband that gets no recruit is told why.
@@ -54,7 +54,7 @@ The page has only: play a two-player game (online), play against a bot, tutorial
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide, "Comment jouer" (goal, turn, movement), copy link, separator, home, give up, settings (language, pictures, bot popups; also on the home page). Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
+Creature guide, recruiting guide, "Comment jouer" (goal, turn, movement), copy link, separator, home, give up, settings (language, pictures, turn popups; also on the home page). Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
 

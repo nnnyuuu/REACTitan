@@ -189,7 +189,8 @@ const calling=g=>g.b||g.ph<2?[]:g.w.flatMap((w,i)=>w.o===g.p&&w.sm&&w.c.length<c
 function callAngel(g,i,k,c){g.w[i].c.push(c);delete g.w[i].sm;takeFrom(g,k,c);g.w=g.w.filter(x=>x.c.length)}
 function callInBattle(g,k,c){g.b.u.push({n:c,s:0,at:null,dmg:0,rf:1});g.b.start[0]+=val(g,c,g.p);g.b.sum=2;g.b.first[0]=1;takeFrom(g,k,c)}
 function reinforce(g,c){g.b.u.push({n:c,s:1,at:null,dmg:0,rf:1});g.b.start[1]+=val(g,c,g.w[g.b.d].o);g.b.reinf=1;g.b.first[1]=1}
-function endTurn(g){g.p=1-g.p;g.t++;g.roll=0;g.ph=0;delete g.tp;delete g.sumd;g.w.forEach(x=>{delete x.m;delete x.r;delete x.sm})}
+// ["turn"] marks where a turn ends in the log; only the list of latest actions shows it
+function endTurn(g){g.log.unshift(["turn"]);g.p=1-g.p;g.t++;g.roll=0;g.ph=0;delete g.tp;delete g.sumd;g.w.forEach(x=>{delete x.m;delete x.r;delete x.sm})}
 function fight(g,i){
   startBattle(g,i);
   if(!g.cfg.quick)return;
@@ -198,5 +199,5 @@ function fight(g,i){
   const win=g.log.find(e=>e[0]==="win"||e[0]==="draw");
   g.log=[["quick",names,owners,before,[[...A.c],[...D.c]],land,win],...keep];
 }
-const encode=g=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({...g,log:g.log.slice(0,Math.max(16,g.news||0))}))));
+const encode=g=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({...g,log:g.log.slice(0,Math.max(24,g.news||0))}))));
 function decode(s){const g=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));if(g.v!==VERSION)throw Error("other version");return g}
