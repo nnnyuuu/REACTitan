@@ -32,6 +32,14 @@ function Tile({n,power,on,off,dead,hurt,click,tag,count}){
   const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
   return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)+(count>1?" × "+count:"")},inside):h("div",{className:cls},inside);
 }
+// All that a land gives, weakest first: in color what this warband could take now, greyed the rest, then what is missing for the next one
+function Ways({w,land,max,click}){
+  const can=recruits(w,land,max),tower=land==="tower",list=tower?[...BASE,"guardian","warlock"]:T[land][1],need=tower?[]:T[land][2],has=n=>w.c.filter(c=>c===n).length;
+  const lack=w.c.length>=max?[]:tower?[["guardian",tr("3 identiques","3 of a kind")],["warlock",tr("le titan","the titan")]].filter(([c])=>!can.includes(c))
+    :list.flatMap((c,i)=>i&&!can.includes(c)&&can.includes(list[i-1])?[[c,need[i-1]-has(list[i-1])+" × "+nm(list[i-1])]]:[]);
+  return h("div",{className:"ways"},h("div",{className:"way"},list.flatMap((c,i)=>[h(Tile,{key:c,n:c,off:!can.includes(c),click:()=>click(c)}),need[i]&&h("span",{key:"x"+c,className:"need-n"},"×"+need[i],Icon("arrow"))])),
+    lack.length>0&&h("p",{className:"soft"},tr("Il manque : ","Still needed: ")+lack.map(([c,t])=>t+tr(" pour "," for ")+nm(c)).join(", ")+"."));
+}
 // the game's own markers when the pack is there: beasts and instruments, cream on a deeper tone of the player's color
 const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:DEEP[w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
 const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
@@ -39,14 +47,50 @@ const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem"
 const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
 const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
-const best=(g,w,j)=>{const l=recruits(w,LAND[j],cap(g));return l.sort((a,b)=>val(g,b,w.o)-val(g,a,w.o))[0]};
 
+// Size of the drawing of the map
+const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
+// The map in its own frame: it scrolls, and zooms with two fingers, ctrl + wheel or the buttons. Nothing else on the screen moves.
+// zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
+function MapView({points,draw}){
+  const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
+  // x, y: the point of the frame that stays still
+  const zoomTo=(v,x,y)=>{
+    const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;
+    v=Math.max(1,Math.min(3,v));const q=e.getBoundingClientRect(),r=s.getBoundingClientRect(),fx=(x-r.left+q.left)/r.width,fy=(y-r.top+q.top)/r.height;
+    s.style.width=n.W*n.fit*v+"px";s.style.height=n.H*n.fit*v+"px";const t=s.getBoundingClientRect();
+    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;setZoom(v);store("titan2Zoom",v);
+  };
+  useEffect(()=>{
+    const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
+    const watch=new ResizeObserver(size);watch.observe(e);let from=null;
+    const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
+    const start=v=>{from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
+    const wheel=v=>{if(!v.ctrlKey)return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY/300),v.clientX-q.left,v.clientY-q.top)};
+    e.addEventListener("touchstart",start,{passive:true});e.addEventListener("touchmove",move,{passive:false});e.addEventListener("wheel",wheel,{passive:false});
+    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel)};
+  },[]);
+  // follow what matters: the chosen warband and the lands it can reach, or the place where the other side acts
+  useEffect(()=>{
+    const e=el.current;if(!fit)return;
+    if(!el.seen){el.seen=1;e.scrollLeft=(e.scrollWidth-e.clientWidth)/2;e.scrollTop=(e.scrollHeight-e.clientHeight)/2}
+    if(!points.length)return;
+    const aim=[[0,W,e.scrollLeft,box[0]],[1,H,e.scrollTop,box[1]]].map(([k,full,at,size])=>{
+      const k0=fit*z,l=points.map(j=>(mid(POS[j])[k]+full/2)*k0),pad=42*k0,lo=Math.min(...l)-pad,hi=Math.max(...l)+pad;
+      return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
+    e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+  },[points+"",fit>0,MAP]);
+  const by=k=>()=>box&&zoomTo(z*k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
+    h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
+}
 // the map. P: lands the selected warband can reach
-// spot: the land where the other side acts, {at,o}
-function World({g,P,cur,ready,tap,spot}){
-  const big=g.cfg.size===BIG,W=big?1060:464,H=big?950:490;
-  const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?tr("Aller en ","Go to ")+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
-  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":"")},
+// spot: the land where the other side acts, {at,o}. aimed: the land tapped once, a second tap goes there
+function World({g,P,cur,ready,tap,spot,aimed,style}){
+  const big=g.cfg.size===BIG,[W,H]=mapSize();
+  const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?(j===aimed?tr("Aller en ","Go to "):tr("Voir ","Look at "))+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":""),style},
     h("defs",null,h("linearGradient",{id:"shade",x1:0,y1:0,x2:0,y2:1},h("stop",{offset:0,stopColor:"#fff",stopOpacity:.16}),h("stop",{offset:1,stopColor:"#000",stopOpacity:.24}))),
     POS.map((p,j)=>{const[x,y]=mid(p),k=LAND[j],here=g.w.some(w=>w.h===j);
       return h("g",{key:j,className:"land"+(P[j]?" go":g.w[cur]&&g.w[cur].h===j?" from":""),"data-land":j,...keys(j,()=>tap(j))},h("polygon",{points:outline(p),fill:T[k][0]}),h("polygon",{points:outline(p),fill:"url(#shade)"}),
@@ -56,11 +100,11 @@ function World({g,P,cur,ready,tap,spot}){
     g.w[cur]&&h("polygon",{key:"start"+g.w[cur].h,points:outline(POS[g.w[cur].h]),className:"start"}),
     spot&&h("polygon",{key:"spot"+spot.at,points:outline(POS[spot.at]),className:"spot",stroke:COL[spot.o]}),
     // green: move, red: attack, purple: teleport
-    Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")})),
+    Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")+(+j===aimed?" aimed":"")})),
     // the signs, above the outlines: the player counts the moves with them
     E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.7})`},Sign(t))}),
-    // what waits on each land in reach: a fight, or the best recruit
-    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("rect",{x:x-17,y:y-26,width:34,height:34,rx:7}),c?ART[c]?h("image",{href:ART[c],x:x-15,y:y-24,width:30,height:30}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.foot,transform:`translate(${x-10},${y-19}) scale(.83)`}),P[j].tp&&h("g",{className:"spark"},h("circle",{cx:x+16,cy:y-25,r:9}),h("path",{d:ICON.magic,transform:`translate(${x+9.4},${y-31.6}) scale(.55)`})))}),
+    // footprints on each land in reach, except where an enemy stands. The recruits are in the bottom panel, after a tap
+    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]);return h("g",{key:"r"+j,className:"prize"+(+j===aimed?" aimed":"")},h("rect",{x:x-17,y:y-26,width:34,height:34,rx:7}),h("path",{d:ICON.foot,transform:`translate(${x-10},${y-19}) scale(.83)`}),P[j].tp&&h("g",{className:"spark"},h("circle",{cx:x+16,cy:y-25,r:9}),h("path",{d:ICON.magic,transform:`translate(${x+9.4},${y-31.6}) scale(.55)`})))}),
     g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p,m=marker(w);
       return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:m.bg}),h("path",{d:m.d,fill:m.fill,fillRule:"evenodd",transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
 }
@@ -73,6 +117,22 @@ const Ground=k=>{const[f,d,c]=GROUND[k];return h("g",{pointerEvents:"none"},f&&h
 const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+y).join(""),dune:[-11,-5.5,0,5.5,11].map(y=>"M21.5,"+y+"h.1").join(""),cliff:[-9,0,9].map(y=>"M19,"+(y-4)+"L24.5,"+y+"L19,"+(y+4)+"Z").join(""),wall:"M23,-13V13M19,-12V-8M19,-4V0M19,4V8M19,11V13"};
 const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
 // the battle board. sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
+// Where each warband comes in: a line in its color along its side and its emblem in the corner; arrows while creatures can still come in
+const CORNER=[[[126,-136],[-126,-136]],[[-126,-136],[126,136]],[[-126,136],[126,-136]]];
+function Gates({g}){
+  const b=g.b;
+  return [0,1].map(s=>{
+    const w=g.w[s?b.d:b.a],col=COL[w.o],inside=b.tower&&s===1,m=marker(w),[cx,cy]=CORNER[b.e][s],open=b.round===1||b.u.some(u=>u.s===s&&!u.at);
+    const zone=inside?FIELD.filter(p=>hd(p,CENTER)<=1):ENTRY[b.e][s],at=zone.map(p=>place(p,30)),has=(l,p)=>l.some(q=>hd(q,p)===0);
+    const[p,q]=[at[0],at[at.length-1]],n=Math.hypot(q[0]-p[0],q[1]-p[1]);let nx=(q[1]-p[1])/n,ny=(p[0]-q[0])/n;if(nx*p[0]+ny*p[1]<0){nx=-nx;ny=-ny}
+    const sides=zone.flatMap((z,i)=>DIR.flatMap((d,k)=>{const to=[z[0]+d[0],z[1]+d[1]],a=Math.PI/3*(k+4),c=a+Math.PI/3,mid=(a+c)/2;
+      if(inside?has(zone,to):has(FIELD,to)||Math.cos(mid)*nx+Math.sin(mid)*ny<.5)return[];const[x,y]=at[i],r=30.5;
+      return["M"+[x+r*Math.cos(a),y+r*Math.sin(a)]+"L"+[x+r*Math.cos(c),y+r*Math.sin(c)]]})).join("");
+    const heads=inside||!open?[]:at.slice(1).map(([x,y],i)=>{const X=(x+at[i][0])/2,Y=(y+at[i][1])/2,o=(d,t)=>[X+nx*d-ny*t,Y+ny*d+nx*t];return"M"+[o(18,0),o(27,7),o(27,2.5),o(40,2.5),o(40,-2.5),o(27,-2.5),o(27,-7)].join("L")+"Z"});
+    return h("g",{key:"gate"+s,className:"gate"+(open?"":" shut")},h("title",null,tr("Entrée : ","Way in: ")+g.n[w.o]),h("path",{d:sides,stroke:col,className:"sill"}),heads.map((d,i)=>h("path",{key:i,d,fill:col,className:"in"})),
+      h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",{x:cx,y:cy+18,fill:col},g.n[w.o].slice(0,8)));
+  });
+}
 function Field({g,sel,look,moves,aims,hot,ready,tap}){
   const b=g.b,main=b.u[sel];
   // the enlarged creature is drawn last, above its neighbours
@@ -84,6 +144,7 @@ function Field({g,sel,look,moves,aims,hot,ready,tap}){
       u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right
         h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1])))}),
+    h(Gates,{key:"gates",g}),
     // numbers to roll, above everything
     b.u[sel]&&aims.map((u,i)=>{const[x,y]=place(u.at,30),o=odds(g,b.u[sel],u);return h("g",{key:"need"+i,className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":"")))}));
 }
