@@ -117,6 +117,22 @@ const Ground=k=>{const[f,d,c]=GROUND[k];return h("g",{pointerEvents:"none"},f&&h
 const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+y).join(""),dune:[-11,-5.5,0,5.5,11].map(y=>"M21.5,"+y+"h.1").join(""),cliff:[-9,0,9].map(y=>"M19,"+(y-4)+"L24.5,"+y+"L19,"+(y+4)+"Z").join(""),wall:"M23,-13V13M19,-12V-8M19,-4V0M19,4V8M19,11V13"};
 const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
 // the battle board. sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
+// Where each warband comes in: a line in its color along its side and its emblem in the corner; arrows while creatures can still come in
+const CORNER=[[[126,-136],[-126,-136]],[[-126,-136],[126,136]],[[-126,136],[126,-136]]];
+function Gates({g}){
+  const b=g.b;
+  return [0,1].map(s=>{
+    const w=g.w[s?b.d:b.a],col=COL[w.o],inside=b.tower&&s===1,m=marker(w),[cx,cy]=CORNER[b.e][s],open=b.round===1||b.u.some(u=>u.s===s&&!u.at);
+    const zone=inside?FIELD.filter(p=>hd(p,CENTER)<=1):ENTRY[b.e][s],at=zone.map(p=>place(p,30)),has=(l,p)=>l.some(q=>hd(q,p)===0);
+    const[p,q]=[at[0],at[at.length-1]],n=Math.hypot(q[0]-p[0],q[1]-p[1]);let nx=(q[1]-p[1])/n,ny=(p[0]-q[0])/n;if(nx*p[0]+ny*p[1]<0){nx=-nx;ny=-ny}
+    const sides=zone.flatMap((z,i)=>DIR.flatMap((d,k)=>{const to=[z[0]+d[0],z[1]+d[1]],a=Math.PI/3*(k+4),c=a+Math.PI/3,mid=(a+c)/2;
+      if(inside?has(zone,to):has(FIELD,to)||Math.cos(mid)*nx+Math.sin(mid)*ny<.5)return[];const[x,y]=at[i],r=30.5;
+      return["M"+[x+r*Math.cos(a),y+r*Math.sin(a)]+"L"+[x+r*Math.cos(c),y+r*Math.sin(c)]]})).join("");
+    const heads=inside||!open?[]:at.slice(1).map(([x,y],i)=>{const X=(x+at[i][0])/2,Y=(y+at[i][1])/2,o=(d,t)=>[X+nx*d-ny*t,Y+ny*d+nx*t];return"M"+[o(18,0),o(27,7),o(27,2.5),o(40,2.5),o(40,-2.5),o(27,-2.5),o(27,-7)].join("L")+"Z"});
+    return h("g",{key:"gate"+s,className:"gate"+(open?"":" shut")},h("title",null,tr("Entrée : ","Way in: ")+g.n[w.o]),h("path",{d:sides,stroke:col,className:"sill"}),heads.map((d,i)=>h("path",{key:i,d,fill:col,className:"in"})),
+      h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",{x:cx,y:cy+18,fill:col},g.n[w.o].slice(0,8)));
+  });
+}
 function Field({g,sel,look,moves,aims,hot,ready,tap}){
   const b=g.b,main=b.u[sel];
   // the enlarged creature is drawn last, above its neighbours
@@ -128,6 +144,7 @@ function Field({g,sel,look,moves,aims,hot,ready,tap}){
       u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right
         h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1])))}),
+    h(Gates,{key:"gates",g}),
     // numbers to roll, above everything
     b.u[sel]&&aims.map((u,i)=>{const[x,y]=place(u.at,30),o=odds(g,b.u[sel],u);return h("g",{key:"need"+i,className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":"")))}));
 }
