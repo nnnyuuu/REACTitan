@@ -47,6 +47,8 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page (v1)
 Games are online only, one device or browser tab per player, so nobody sees the other's warbands. An ongoing game opens directly. Otherwise: New Game (popup with mode, names, options) and Join (paste a link). The invite link is needed once; a new game against the same opponent reuses it. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
+A game given up (`g.quit`, both versions) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
+
 ## Menu
 Creature guide, recruiting guide (v2 adds how to play), copy link, separator, (v2: game pictures), home, give up, FR/EN as small text. Keep that order. Pictures are always on.
 

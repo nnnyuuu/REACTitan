@@ -10,6 +10,8 @@ const INVITE=/#j=([0-9a-f]{40})-([01])$/;
 const inviteLink=(code,seat)=>location.href.split("#")[0]+"#j="+code+"-"+seat;
 // Each tab keeps its own seat, so two tabs can play each other
 function keepLive(l){const v=JSON.stringify(l);tab(v);store("titan2Live",v);store("titan2Last","live")}
+// a game that was given up (g.quit) is closed for good: this device forgets it, and its link only says that it is over
+function forget(code){if((tab()||"").includes(code))tab(null);if((store("titan2Live")||"").includes(code))store("titan2Live",null)}
 function savedLive(){try{return JSON.parse(tab()||store("titan2Live"))}catch(e){return null}}
 function savedBot(){try{return decode(store("titan2Bot"))}catch(e){return null}}
 function fromHash(){
