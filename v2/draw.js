@@ -1,0 +1,75 @@
+// Drawing: icons, dice, creature tiles, the map and the battle board.
+const h=React.createElement,{useState,useEffect,useRef}=React;
+const ART={};
+const ICON={
+  menu:"M3 5H21V7.5H3ZM3 10.8H21V13.3H3ZM3 16.5H21V19H3Z",close:"M5 3.5L12 10.5 19 3.5 20.5 5 13.5 12 20.5 19 19 20.5 12 13.5 5 20.5 3.5 19 10.5 12 3.5 5Z",
+  power:SYM[1],skill:"M7 2H14V12L21 16V20H7Z",lord:SYM[4],fly:"M1 4Q14 3 23 13L17 13 18 18 12 14 11 20 7 12Q3 9 1 4Z",shoot:"M4 1Q15 12 4 23L3 21Q10 12 3 3ZM0 11H17V7L23 12 17 17V13H0Z",magic:"M12 1L14.5 9.5 23 12 14.5 14.5 12 23 9.5 14.5 1 12 9.5 9.5Z",
+  fight:"M3 2L13 12 11.5 13.5 2 4ZM21 2L22 4 8 18 9.5 19.5 8 21 5.8 18.8 3 21.5 1.5 20 4.2 17.2 2 15 3.5 13.5 5 15 19 1ZM14.5 13L19 17.5 20.5 16 22 17.5 19.8 19.7 22.5 22.4 21 24 18.3 21.2 16 23 14.5 21.5 16 20 12.5 16.5Z",
+  skull:"M12 2C6 2 3 6 3 11C3 14 4.500 16 7 17V21H17V17C19.500 16 21 14 21 11C21 6 18 2 12 2ZM8.500 9A2 2 0 1 1 8.500 13A2 2 0 1 1 8.500 9ZM15.500 9A2 2 0 1 1 15.500 13A2 2 0 1 1 15.500 9Z",
+  undo:"M9 3L2 9 9 15V11H15A4 4 0 0 1 15 19H8V21.500H15A6.500 6.500 0 0 0 15 8.500H9Z",online:"M12 2A10 10 0 1 0 12 22 10 10 0 1 0 12 2ZM11 4.500V8H7.500Q8.800 5.200 11 4.500ZM13 4.500Q15.200 5.200 16.500 8H13ZM6.800 10H11V14H6.800Q6.400 12 6.800 10ZM13 10H17.200Q17.600 12 17.200 14H13ZM7.500 16H11V19.500Q8.800 18.800 7.500 16ZM13 16H16.500Q15.200 18.800 13 19.500Z",
+  bot:"M11 1H13V4H19V15H5V4H11ZM8 7V10H10.500V7ZM13.500 7V10H16V7ZM8 12V13.300H16V12ZM3 17H21V23H3Z",split:"M12 2L16 7H13.200V11L20 17V13H22V21H14V19H18L12 13.500 6 19H10V21H2V13H4V17L10.800 11V7H8Z",arrow:"M4 10.500H15V5L22 12 15 19V13.500H4Z"
+};
+const Icon=(k,title)=>h("svg",{key:k,viewBox:"0 0 24 24",className:"icon",role:title?"img":undefined,"aria-label":title,"aria-hidden":title?undefined:true},title&&h("title",null,title),h("path",{d:ICON[k],fill:"currentColor",fillRule:"evenodd"}));
+const traits=n=>[LORD.includes(n)&&["lord",tr("Seigneur","Lord")],n==="warlock"&&["magic",tr("Magie","Magic")],FLY.includes(n)&&["fly",tr("Vole","Flies")],SHOOT.includes(n)&&["shoot",tr("Tire à distance","Shoots")]].filter(Boolean);
+
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const Face=(v,cls,key)=>h("svg",{key,viewBox:"0 0 30 30",className:"die "+(cls||""),role:"img","aria-label":""+v},h("rect",{x:1,y:1,width:28,height:28,rx:6}),PIPS[v].map(i=>h("circle",{key:i,cx:8+7*(i%3),cy:8+7*Math.floor(i/3),r:2.7})));
+const calm=()=>!!globalThis.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+// a die that tumbles for half a second before showing its value
+function Die({value,big}){
+  const[v,show]=useState(calm()?value:1+value%6),[on,setOn]=useState(!calm());
+  useEffect(()=>{if(calm())return;let k=0;const t=setInterval(()=>{if(++k>6){clearInterval(t);show(value);setOn(false)}else show(1+Math.floor(Math.random()*6))},80);return()=>clearInterval(t)},[]);
+  return Face(v,(big?"big ":"")+(on?"roll":""));
+}
+
+const Pic=n=>ART[n]?h("img",{src:ART[n],alt:"",draggable:false}):h("i",null,nm(n)[0]);
+// creature tile: picture, name, power and skill
+function Tile({n,power,on,off,dead,hurt,click,tag}){
+  const inside=[h("span",{key:"p",className:"pic"},Pic(n)),h("b",{key:"n"},nm(n)),h("span",{key:"s",className:"nums"},h("span",null,hurt===undefined?power||C[n][0]:hurt),h("em",null,traits(n).filter(t=>t[0]!=="lord").map(t=>Icon(...t))),h("span",null,C[n][1])),tag&&h("small",{key:"t",className:"tag"},tag)];
+  const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
+  return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)},inside):h("div",{className:cls},inside);
+}
+// the game's own markers when the pack is there: red beasts and blue instruments, cream on a deeper color
+const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:["#9a1c22","#1a7396"][w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
+const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
+
+const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
+const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
+const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
+const best=(g,w,j)=>{const l=recruits(w,LAND[j],cap(g));return l.sort((a,b)=>val(g,b,w.o)-val(g,a,w.o))[0]};
+
+// the map. P: lands the selected warband can reach
+function World({g,P,cur,ready,tap}){
+  const big=g.cfg.size===BIG,W=big?1060:392,H=big?950:362;
+  const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?tr("Aller en ","Go to ")+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"},
+    h("defs",null,h("linearGradient",{id:"shade",x1:0,y1:0,x2:0,y2:1},h("stop",{offset:0,stopColor:"#fff",stopOpacity:.16}),h("stop",{offset:1,stopColor:"#000",stopOpacity:.24}))),
+    POS.map((p,j)=>{const[x,y]=mid(p),k=LAND[j],here=g.w.some(w=>w.h===j);
+      return h("g",{key:j,className:"land"+(P[j]?" go":""),...keys(j,()=>tap(j))},h("polygon",{points:outline(p),fill:T[k][0]}),h("polygon",{points:outline(p),fill:"url(#shade)"}),
+        !here&&!P[j]&&ART[k]&&h("image",{href:ART[k],x:x-16,y:y-25,width:32,height:32,opacity:.75}),
+        h("text",{x,y:y+21,fill:ink(k)},nm(k)))}),
+    E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.52})`},Sign(t))}),
+    // what waits on each land in reach: a fight, or the best recruit
+    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("circle",{cx:x,cy:y-9,r:17}),c?ART[c]?h("image",{href:ART[c],x:x-13,y:y-22,width:26,height:26}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.arrow,transform:`translate(${x-8},${y-17}) scale(.66)`}))}),
+    g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p,m=marker(w);
+      return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:m.bg}),h("path",{d:m.d,fill:m.fill,fillRule:"evenodd",transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
+}
+
+const flat=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i;return(x+s*Math.cos(a))+","+(y+s*Math.sin(a))}).join(" ");
+const place=([q,r],s)=>[s*1.5*(q+.5),s*1.732*(r+q/2+.5)];
+// hazard drawings, for a hex of radius 29 centered on 0,0
+const GROUND={tree:["#2c1c22","M0 0L0 -20M0 0L17 -10M0 0L17 10M0 0L0 20M0 0L-17 10M0 0L-17 -10M0 -10L6 -17M0 -10L-6 -17M9 5L17 1M9 5L10 14M-9 5L-17 1M-9 5L-10 14","#e9d3a2"],bramble:["","M-18 -8L-6 -16M-14 -17L-10 -6M4 -20L10 -8M0 -12L14 -16M12 0L22 4M14 8L20 -4M-20 4L-10 10M-18 12L-13 1M-4 8L8 16M0 19L4 4M-4 -4L5 0","#2c1c14"],bog:["","M-14 -6V-15M-14 -7L-19 -12M-14 -7L-9 -12M-20 -5H-8M6 -10V-19M6 -11L1 -16M6 -11L11 -16M0 -9H12M-6 9V0M-6 8L-11 3M-6 8L-1 3M-12 10H0M13 8V-1M13 7L8 2M13 7L18 2M7 9H19M2 21V13M2 20L-2 16M2 20L6 16M-4 22H8","#3a2a4a"],sand:["","M-18 -6h1M-10 -14h1M-2 -8h1M6 -17h1M14 -9h1M20 0h1M10 -1h1M2 3h1M-7 1h1M-15 5h1M-9 12h1M0 13h1M8 9h1M15 10h1M5 20h1M-4 20h1M-20 1h1M0 -20h1M-12 -5h1M7 -9h1","#6b3a1c"],drift:["","M-20 -6Q-10 -14 0 -7T20 -8M-23 0Q-10 -7 0 0T23 -1M-21 7Q-9 0 1 7T21 6M-15 14Q-6 8 2 14T15 13M-12 -13Q-4 -19 4 -14T13 -15","#7a5238"],volcano:["#e7b25a","M-9 -4L-16 -11M-4 -9L-6 -19M4 -9L8 -19M9 -3L18 -8M9 4L18 10M3 9L5 20M-4 9L-9 18M-9 3L-19 6","#a3301c"]};
+const Ground=k=>{const[f,d,c]=GROUND[k];return h("g",{pointerEvents:"none"},f&&h("polygon",{points:flat(0,0,27),fill:f,stroke:"none"}),h("path",{d,stroke:c,strokeWidth:k==="sand"?3:2,strokeLinecap:"round",fill:"none"}))};
+const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+y).join(""),dune:[-11,-5.5,0,5.5,11].map(y=>"M21.5,"+y+"h.1").join(""),cliff:[-9,0,9].map(y=>"M19,"+(y-4)+"L24.5,"+y+"L19,"+(y+4)+"Z").join(""),wall:"M23,-13V13M19,-12V-8M19,-4V0M19,4V8M19,11V13"};
+const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
+// the battle board. sel: selected creature, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
+function Field({g,sel,moves,aims,hot,ready,tap}){
+  const b=g.b;
+  return h("svg",{viewBox:"-150 -165 300 330",className:"field"},FIELD.map(p=>{
+    const[x,y]=place(p,30),u=b.u.find(v=>v.at&&hd(v.at,p)===0),go=moves.some(q=>hd(q,p)===0),aim=u&&aims.includes(u),k=ground(b,p),sides=HZ[b.land].side[p+""],o=aim&&odds(g,b.u[sel],u),full=u&&pow(g,u),left=u&&Math.max(0,full-u.dmg);
+    return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
+      h("g",{transform:`translate(${x},${y})`,opacity:go?.5:1},k&&Ground(k),sides&&Object.entries(sides).filter(([,m])=>shown(b,m)).map(([d,m])=>Side(m,+d))),
+      u&&h("g",{className:"unit"+(b.u[sel]===u?" cur":"")+(ready(u)?" ready":"")+(left?"":" dead")},h("rect",{x:x-18,y:y-20,width:36,height:38,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-14,y:y-19,width:28,height:28}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
+        h("rect",{x:x-14,y:y+10,width:28,height:5,rx:2.5,className:"bar"}),h("rect",{x:x-14,y:y+10,width:28*left/full,height:5,rx:2.5,className:left/full>.5?"life":"life low"})),
+      aim&&h("g",{className:"need"},h("rect",{x:x-23,y:y-33,width:46,height:16,rx:8}),h("text",{x,y:y-21.5},o.dice+" × "+o.num+(o.num<6?"+":""))))}));
+}
