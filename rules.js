@@ -2,20 +2,19 @@
 // Game state g: v version, cfg options, n names, t turn, p active player, ph phase (0 split and roll, 1 move, 2 fight, 3 recruit),
 // roll, s scores, w warbands (o owner, h land, c creatures, sym emblem), b battle or null, win null | 0 | 1 | 2 (draw), log newest first,
 // bot {seat, level} in solo games.
-const VERSION=20;
+const VERSION=21;
 // [power, skill]
 const C={titan:[6,4],angel:[6,4],archangel:[9,4],guardian:[12,2],warlock:[5,4],ogre:[6,2],centaur:[3,4],gargoyle:[4,3],lion:[5,3],troll:[8,2],cyclops:[9,2],ranger:[4,4],gorgon:[6,3],minotaur:[4,4],warbear:[6,3],griffon:[5,4],wyvern:[7,3],behemoth:[8,3],unicorn:[6,4],giant:[7,4],dragon:[9,3],hydra:[10,3],serpent:[18,2],colossus:[10,4]};
 const FLY=["angel","archangel","guardian","gargoyle","ranger","gorgon","griffon","wyvern","dragon"],SHOOT=["warlock","ranger","gorgon","minotaur","giant","dragon","hydra"],LORD=["titan","angel","archangel"],BASE=["ogre","centaur","gargoyle"];
 // terrain: [color, creatures from weakest to strongest, how many of each are needed to recruit the next]
 const T={plains:["#e3c12f",["centaur","lion","ranger"],[2,2]],woods:["#8ccf93",["centaur","warbear","unicorn"],[3,2]],brush:["#94913a",["gargoyle","cyclops","gorgon"],[2,2]],jungle:["#2f7a50",["gargoyle","cyclops","behemoth","serpent"],[2,3,2]],marsh:["#6b469c",["ogre","troll","ranger"],[2,2]],hills:["#7a5230",["ogre","minotaur","unicorn"],[3,2]],desert:["#e8803a",["lion","griffon","hydra"],[3,2]],swamp:["#3a6cc4",["troll","wyvern","hydra"],[3,2]],mountains:["#bd3a2c",["lion","minotaur","dragon","colossus"],[2,2,2]],tundra:["#aedcea",["troll","warbear","giant","colossus"],[2,2,2]],tower:["#d3d4da"]};
 const COL=["#e5534b","#35b6c9"];
-const grid=n=>{const a=[];for(let r=-n;r<=n;r++)for(let q=-n;q<=n;q++)if(Math.abs(q+r)<=n)a.push([q,r]);return a};
 const hd=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[0]+a[1]-b[0]-b[1]));
 const xy=([q,r],s)=>[s*1.73*(q+r/2),s*1.5*r];
 const hex=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return (x+s*Math.cos(a))+","+(y+s*Math.sin(a))}).join(" ");
 // company emblems, 24x24: shield, sword, axe, tower, crown, hammer, banner, spear, helm, cross
 const SYM=["M12 2L21 5V12Q20 19 12 23Q4 19 3 12V5Z","M11 1H13L14.5 4V15H18V17.5H13.5V22H10.5V17.5H6V15H9.5V4Z","M10.8 2H13.2V22H10.8ZM14.5 4Q21 3 22 10 18 13 14.5 12ZM9.5 4Q3 3 2 10 6 13 9.5 12Z","M4 2H8V5H10V2H14V5H16V2H20V9H18V22H14V16Q12 13 10 16V22H6V9H4Z","M2 6L7 11 12 3 17 11 22 6 20 20H4Z","M4 3H20V10H13.5V22H10.5V10H4Z","M4 1H6.5V3H21L16.5 8.5 21 14H6.5V23H4Z","M12 1L16 9H13.3V23H10.7V9H8Z","M4 10Q4 2 12 2T20 10V22H13.2V13H17V10.5H7V13H10.8V22H4Z","M8 2H16L14 10 22 8V16L14 14 16 22H8L10 14 2 16V8L10 10Z"];
-// size: map (2 = 19 lands, 5 = original 96). truce: rounds without attacks. max: warbands per player. top: largest warband.
+// size: map (2 = 27 lands, 5 = original 96). truce: rounds without attacks. max: warbands per player. top: largest warband.
 // hz: 0 no terrain effects, 1 all, 2 obstacles only. last: battle rounds. start: starting creatures.
 // lax: only a full warband has to split; otherwise Titan's forced split on turn 1.
 // back: strikes back are rolled automatically.
@@ -30,12 +29,24 @@ const isRaw=(g,w)=>!g.cfg.lax&&(!!w.raw||w.c.length===8);
 const mustSplit=(g,i)=>{const w=g.w[i];return isRaw(g,w)||(!!g.cfg.lax&&g.t>=2&&w.c.length>=cap(g)&&g.w.filter(x=>x.o===w.o).length<g.cfg.max)};
 const lands=Object.keys(T).filter(k=>k!=="tower");
 // Exits: block = must start here, arch = may start here, arrow = may start or continue, triple = must continue here
-const LAY={2:["tower plains marsh brush desert jungle tower plains marsh brush swamp jungle","woods hills mountains woods hills tundra"],3:["tower plains brush marsh desert jungle swamp marsh brush tower plains brush marsh desert jungle swamp marsh brush","woods hills desert woods hills swamp woods hills desert woods hills swamp","mountains tundra mountains tundra mountains tundra"]};
+// Small map (size 2), 27 lands: six wheels of six lands around a seventh, side by side, like the original where every third cell is a void.
+// The outer lands turn counterclockwise, the inner ones clockwise, and the six spokes go both ways: every passage leads somewhere.
+// Two towers face each other in the top and bottom wheels, the third is in the center; the other four wheels are hollow.
+// WHEEL: the spoke, the two outer lands after it, and the inner land, for three wheels; the other half of the map is the same.
+const WHEEL="marsh woods plains mountains jungle desert marsh brush hills swamp plains tundra".split(" ");
 // Original map (size 5), 96 lands, transcribed from the board: 6 towers, inner ring 1000-6000, middle track 1-42, outer track 101-142.
 // It is a hex tiling where every third cell is a void. The layout of signs repeats every 60 degrees, counterclockwise from the top.
 const BIG=5,WORLD={middle:"plains woods brush hills jungle plains desert marsh hills brush woods jungle marsh swamp",outer:"plains brush marsh jungle plains brush desert marsh brush plains swamp marsh brush jungle plains brush marsh desert plains brush swamp marsh brush plains jungle marsh brush desert plains brush marsh swamp plains brush jungle marsh brush plains desert marsh brush swamp"};
 let POS,LAND,E,MAP;
-function setWorld(){const turn=(p,k)=>k?turn([p[0]+p[1],-p[0]],k-1):p,six=l=>[0,1,2,3,4,5].flatMap(k=>l.map(p=>turn(p,k)));
+const turn=(p,k)=>k?turn([p[0]+p[1],-p[0]],k-1):p;// k sixths of a turn, counterclockwise
+function setWheels(){
+  POS=[[1,-2],[-1,2],[0,0]];for(let k=0;k<6;k++)POS.push(...[[2,-2],[2,-3],[1,-3],[1,-1]].map(p=>turn(p,k)));
+  LAND=["tower","tower","tower",...WHEEL,...WHEEL];E=[];
+  const at=n=>k=>3+n+4*(k%6),S=at(0),A=at(1),B=at(2),I=at(3);
+  for(let k=0;k<6;k++)E.push([S(k),A(k),"arrow"],[A(k),B(k),"arrow"],[B(k),S(k+1),"arrow"],[I(k+1),I(k),"arrow"],[S(k),I(k),"arrow"],[I(k),S(k),"arrow"],[A(k),S(k),"arch"]);
+  [[S(0),B(0),I(1)],[S(3),B(3),I(4)],[I(0),I(2),I(3),I(5)]].forEach((l,t)=>l.forEach(x=>E.push([t,x,"arrow"],[x,t,"arch"])));
+}
+function setWorld(){const six=l=>[0,1,2,3,4,5].flatMap(k=>l.map(p=>turn(p,k)));
 POS=[...six([[0,-4]]),...six([[0,-1]]),...six([[0,-2],[-1,-2],[-1,-3],[-2,-3],[-3,-2],[-3,-1],[-2,-1]]),...six([[0,-5],[-1,-5],[-2,-4],[-3,-4],[-4,-3],[-4,-2],[-5,-1]])];
 const mid=WORLD.middle.split(" ");LAND=[...Array(6).fill("tower"),...[0,1,2].flatMap(()=>["mountains","tundra"]),...mid,...mid,...mid,...WORLD.outer.split(" ")];E=[];
 const T=k=>(k+6)%6,I=k=>6+(k+6)%6,M=n=>12+(n+41)%42,O=n=>54+(n+41)%42;
@@ -48,18 +59,13 @@ function around(a,n){const seen=new Set([a]);let at=[a];while(n--){const next=[]
 const mid=p=>MAP===BIG?[67.5*p[0],77.94*(p[1]+p[0]/2)]:xy(p,45);
 const outline=p=>{const[x,y]=mid(p);if(MAP!==BIG)return hex(x,y,40);const odd=(p[0]-p[1]+300)%3===1;
 return[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i,v=Math.PI/3*i+(((i%2===0)===odd)?-1:1)*Math.PI/6,px=45*Math.cos(a),py=45*Math.sin(a),k=.27;return(x+(px+(77.94*Math.cos(v)-px)*k)*.97)+","+(y+(py+(77.94*Math.sin(v)-py)*k)*.97)}).join(" ")};
-function setMap(R){if(R===MAP)return;MAP=R;if(R===BIG)return setWorld();const cells=grid(R),ang=p=>Math.atan2(xy(p,1)[1],xy(p,1)[0]);
-const rings=[...Array(R+1)].map((_,d)=>cells.filter(p=>hd(p,[0,0])===d).sort((a,b)=>ang(a)-ang(b)));POS=rings.slice().reverse().flat();E=[];const id=p=>POS.indexOf(p);
-for(let d=R;d>0;d--){const r=rings[d],n=r.length,out=d===R,dir=(R-d)%2?n-1:1;r.forEach((p,i)=>{const a=id(p),q=id(rings[d-1].find(x=>hd(p,x)===1)),k=i%(n/2);if(out&&k===0){E.push([a,id(r[(i+1)%n]),"arrow"],[a,id(r[(i+n-1)%n]),"arrow"],[a,q,"arrow"],[q,a,"arch"])}else if(out&&k===n/2-1){E.push([a,id(r[(i+1)%n]),"arch"],[a,q,"triple"])}else{if(out&&k===1)E.push([a,id(r[i-1]),"arch"],[q,a,"arrow"]);E.push([a,id(r[(i+dir)%n]),out?"triple":"arrow"]);
-if(out&&k===Math.floor(n/4))E.push([a,q,"block"]);else if((d===1?i:k)%2)E.push([a,q,"arch"])}if(d===1?i%2===0:i%3===2)E.push([q,a,"arrow"])})}
-
-LAND=[...LAY[R].flatMap(s=>s.split(" ")),"tower"]}
+function setMap(R){if(R===MAP)return;MAP=R;R===BIG?setWorld():setWheels()}
 function fresh(cfg,names,opts={}){
   setMap(cfg.size);
   const side=Math.random()<.5?1:0,p=Math.random()<.5?1:0,s=Math.floor(Math.random()*10);
   const c=["titan","angel",...BASE,...(cfg.start===8?BASE:cfg.start===6?["ogre"]:[])];
   return{v:VERSION,cfg,n:[...names],t:0,p,ph:0,roll:0,s:[0,0],win:null,b:null,...opts,log:[["start",names[p],p]],
-    w:[0,1].map(o=>({o,sym:(s+o*3)%10,h:(o^side)*3*(cfg.size===BIG?1:cfg.size),raw:cfg.lax?0:1,c:[...c]}))};
+    w:[0,1].map(o=>({o,sym:(s+o*3)%10,h:(o^side)*(cfg.size===BIG?3:1),raw:cfg.lax?0:1,c:[...c]}))};
 }
 // Turn phases (g.ph): 0 split then roll, 1 move, 2 fight, 3 recruit
 const power=(g,n,o)=>n==="titan"?6+Math.floor(g.s[o]/100):C[n][0];
