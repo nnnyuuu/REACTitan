@@ -2,5 +2,5 @@
 node_modules/
 
 # the owner's own pictures of the published game: never publish them
-v2/private/
+private/
 *.pack.js

@@ -8,7 +8,7 @@ const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toStr
 const put=(code,r,g)=>fetch(api(code),{method:"PUT",body:JSON.stringify({r,s:encode(g)})});
 const INVITE=/#j=([0-9a-f]{40})-([01])$/;
 const LOCAL=["","localhost","127.0.0.1"].includes(location.hostname);
-const page=()=>LOCAL&&globalThis.SITE_URL?SITE_URL+"v2/":location.href.split("#")[0];
+const page=()=>LOCAL&&globalThis.SITE_URL?SITE_URL:location.href.split("#")[0];
 const inviteLink=(code,seat)=>page()+"#j="+code+"-"+seat;
 // Each tab keeps its own seat, so two tabs can play each other
 function keepLive(l){const v=JSON.stringify(l);tab(v);store("titan2Live",v);store("titan2Last","live")}
@@ -73,7 +73,7 @@ function readPack(text){
   return out;
 }
 const savePack=p=>idb("readwrite",s=>s.put(p,"p")),loadPack=()=>idb("readonly",s=>s.get("p")).catch(()=>null);
-// on the owner's computer the pack is picked up from v2/private/ by itself
+// on the owner's computer the pack is picked up from private/ by itself
 const localPack=()=>new Promise(ok=>{
   if(!LOCAL)return ok(null);
   const s=document.createElement("script");s.src="private/images.pack.js";s.onload=()=>ok(globalThis.TITAN_PACK||null);s.onerror=()=>ok(null);document.head.append(s);

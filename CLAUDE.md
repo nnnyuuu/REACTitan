@@ -2,20 +2,20 @@
 Two-player browser game (the owner and their dad), inspired by Titan. Goal: shorter and simpler, playable on phones. French by default, English switch. The owner tests by hand: run automated checks only, unless asked.
 
 ## Layout
-- `v2/`: the game. The first version (`v1/`) was removed at the owner's request; it is in the git history (last in commit f640d2e). The folder keeps its name so that invite links and the private pictures still work.
-- `index.html`, `404.html`: open `v2/`, keeping the invite code after `#`. The 404 page catches old `v1/` bookmarks.
+- The game is at the root: `index.html`, the scripts below, `style.css`, `art/`. There is only one version: no version folders or names.
+- `404.html`: opens the game, keeping the invite code after `#`. It catches links made when the game was in a subfolder: keep it.
 - `config.js`: `FIREBASE_URL` and `SITE_URL` (public addresses).
 - `database.rules.json`: rules pasted in the Firebase console. Keep in step with `put()`/`connect()`.
 - React 18 UMD from cdnjs, no build step, no JSX (`h()` calls).
 
-## The game (v2/)
+## The game
 Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `app.js` (screens). `style.css` for the look.
 - Modes (`MODES`): `beginner` (19 lands, 6 per warband, battles resolved automatically: `quick`), `medium` (19 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). In the first two, strikes back are automatic (`back`).
 - Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own: no "×2" or "1|1" counters.
 - After moving, a warband that gets no recruit is told why.
-- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer (local copy) sends a reduced copy to the database under a secret key with its first online game: a phone gets it from the game it joins (`g.pk`) or a `#p=` link, then keeps it. No screen to manage pictures: only an "Images / Dessins" switch in the game menu, under the language one, shown when the device has them. Never put that key in the repo.
+- Pictures: `art/*.svg` by default. The owner's photos of the published game are in `private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer (local copy) sends a reduced copy to the database under a secret key with its first online game: a phone gets it from the game it joins (`g.pk`) or a `#p=` link, then keeps it. No screen to manage pictures: only an "Images / Dessins" switch in the game menu, under the language one, shown when the device has them. Never put that key in the repo.
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
@@ -58,7 +58,7 @@ Creature guide, recruiting guide, how to play, copy link, separator, home, give 
 
 ## Conventions
 - All text through `tr(french, english)`, names through `FR`/`nm`.
-- Check with `node --check` on `v2/*.js`.
+- Check with `node --check` on every `.js` file.
 - Public repo: art must be original. Never commit photos, scans or crops of the published game.
 
 ## Git workflow
