@@ -50,7 +50,7 @@ const outline=p=>{const[x,y]=mid(p);if(MAP!==BIG)return hex(x,y,40);const odd=(p
 return[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i,v=Math.PI/3*i+(((i%2===0)===odd)?-1:1)*Math.PI/6,px=45*Math.cos(a),py=45*Math.sin(a),k=.27;return(x+(px+(77.94*Math.cos(v)-px)*k)*.97)+","+(y+(py+(77.94*Math.sin(v)-py)*k)*.97)}).join(" ")};
 function setMap(R){if(R===MAP)return;MAP=R;if(R===BIG)return setWorld();const cells=grid(R),ang=p=>Math.atan2(xy(p,1)[1],xy(p,1)[0]);
 const rings=[...Array(R+1)].map((_,d)=>cells.filter(p=>hd(p,[0,0])===d).sort((a,b)=>ang(a)-ang(b)));POS=rings.slice().reverse().flat();E=[];const id=p=>POS.indexOf(p);
-for(let d=R;d>0;d--){const r=rings[d],n=r.length,out=d===R,dir=(R-d)%2?n-1:1;r.forEach((p,i)=>{const a=id(p),q=id(rings[d-1].find(x=>hd(p,x)===1)),k=i%(n/2);if(out&&k===0){E.push([a,id(r[(i+1)%n]),"arrow"],[a,id(r[(i+n-1)%n]),"arrow"],[a,q,"arrow"])}else{E.push([a,id(r[(i+dir)%n]),out?"triple":"arrow"]);
+for(let d=R;d>0;d--){const r=rings[d],n=r.length,out=d===R,dir=(R-d)%2?n-1:1;r.forEach((p,i)=>{const a=id(p),q=id(rings[d-1].find(x=>hd(p,x)===1)),k=i%(n/2);if(out&&k===0){E.push([a,id(r[(i+1)%n]),"arrow"],[a,id(r[(i+n-1)%n]),"arrow"],[a,q,"arrow"],[q,a,"arch"])}else if(out&&k===n/2-1){E.push([a,id(r[(i+1)%n]),"arch"],[a,q,"triple"])}else{if(out&&k===1)E.push([a,id(r[i-1]),"arch"],[q,a,"arrow"]);E.push([a,id(r[(i+dir)%n]),out?"triple":"arrow"]);
 if(out&&k===Math.floor(n/4))E.push([a,q,"block"]);else if((d===1?i:k)%2)E.push([a,q,"arch"])}if(d===1?i%2===0:i%3===2)E.push([q,a,"arrow"])})}
 
 LAND=[...LAY[R].flatMap(s=>s.split(" ")),"tower"]}
