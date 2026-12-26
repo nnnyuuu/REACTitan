@@ -363,7 +363,7 @@ function App(){
     else if(live&&synced&&net==="ok")main=[Btn(copied==="told"?tr("Message copié","Message copied"):tr("Prévenir mon adversaire","Tell my opponent"),tell,"","online")];
     if(live&&synced)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
   }else if(b){
-    title=b.phase==="move"?tr("Placez vos créatures","Place your creatures"):b.striker===b.side?tr("Attaquez","Strike"):tr("Ripostez","Strike back");
+    title=b.phase==="move"?b.first[b.side]?tr("Placez vos créatures","Place your creatures"):tr("Bougez vos créatures","Move your creatures"):b.striker===b.side?tr("Attaquez","Strike"):tr("Ripostez","Strike back");
     text=b.phase==="move"?outside?tr("Touchez une case verte pour faire entrer la créature choisie.","Tap a green hex to bring in the chosen creature."):tr("Touchez une case verte, ou terminez.","Tap a green hex, or finish."):aimText();
     if(b.phase==="move"){
       canReinf(g).forEach(c=>lines.push(Btn(tr("Renfort : ","Reinforce: ")+nm(c),()=>act(n=>reinforce(n,c)),"",h("span",{className:"mini"},Pic(c)))));
