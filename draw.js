@@ -42,7 +42,8 @@ const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"
 const best=(g,w,j)=>{const l=recruits(w,LAND[j],cap(g));return l.sort((a,b)=>val(g,b,w.o)-val(g,a,w.o))[0]};
 
 // the map. P: lands the selected warband can reach
-function World({g,P,cur,ready,tap}){
+// spot: the land where the other side acts, {at,o}
+function World({g,P,cur,ready,tap,spot}){
   const big=g.cfg.size===BIG,W=big?1060:464,H=big?950:490;
   const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?tr("Aller en ","Go to ")+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
   return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":"")},
@@ -54,6 +55,7 @@ function World({g,P,cur,ready,tap}){
     E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.52})`},Sign(t))}),
     // where the chosen warband stands
     g.w[cur]&&h("polygon",{key:"start"+g.w[cur].h,points:outline(POS[g.w[cur].h]),className:"start"}),
+    spot&&h("polygon",{key:"spot"+spot.at,points:outline(POS[spot.at]),className:"spot",stroke:COL[spot.o]}),
     // green: move, red: attack, purple: teleport
     Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")})),
     // what waits on each land in reach: a fight, or the best recruit

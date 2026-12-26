@@ -45,13 +45,19 @@ function Happened({e,brief}){
 // one line of any list of actions, always full width: the player of this device on the left, the other on the right
 const Said=({e,seat,brief})=>{const o=e[OWNER[e[0]]];return h("div",{className:"said"+(o===seat?" mine":o===1-seat?" theirs":""),style:{"--who":COL[o]}},h(Happened,{e,brief}))};
 
-// ---- scenes: what happens is shown one thing at a time (a roll of the dice, a change of turn), each with the board as it was then
+// ---- scenes: what happens is shown one thing at a time (a roll of the dice, an action of the other side), each with the board as it was then.
+// They play in the bottom panel, so that the map or the board stays in sight. pop: the few that come in a window over the game
 const FIGHT=["hit","step"];
 let sceneNo=0;
-const turnScene=g=>({id:++sceneNo,k:"turn",g});
 // the other side starts a battle: l is what it did on the map before
-const battleScene=(from,to,l)=>({id:++sceneNo,k:"battle",g:from,a:to.w[to.b.a],d:to.w[to.b.d],l:l.filter(e=>["move","split","rec","sum","win","draw"].includes(e[0])).slice(-6)});
-// deeds: also one window for each other action (the bot’s)
+const battleScene=(from,to,l)=>({id:++sceneNo,k:"battle",pop:1,g:from,a:to.w[to.b.a],d:to.w[to.b.d],l:l.filter(e=>["move","split","rec","sum","win","draw"].includes(e[0])).slice(-6)});
+// a battle is over: who won, the points and the angels they bring
+const resultScene=(g,l,seat,pop)=>{const e=l.find(x=>x[0]==="win"),w=e&&e[5];return{id:++sceneNo,k:"told",pop,g,l,o:w,won:l.filter(x=>x[0]==="win"&&x[4]>0),title:!e?tr("Égalité","Draw"):seat<0?tr("Fin du combat","End of the battle"):w===seat?tr("Combat gagné !","Battle won!"):tr("Combat perdu","Battle lost")}};
+// seconds a scene stays once it has told its story: the player has nothing to do and sees the list again at the start of their turn
+const stay=(s,pause)=>s.pop?pause:Math.min(pause||9,s.k==="hit"?3.5:s.k==="told"&&s.l[0][0]==="step"?1.4:2.5);
+// where it happens on the map: the land of the warband that acts
+const spotOf=(g,s)=>{const e=s&&s.k==="told"&&s.l[0],w=e&&SIGNED[e[0]]&&g.w.find(w=>w.o===e[OWNER[e[0]]]&&w.sym===e[SIGNED[e[0]]]);return w?{at:w.h,o:w.o}:null};
+// deeds: also one scene for each other action (those of the other side)
 const DEED={move:()=>tr("Déplacement","Move"),step:()=>tr("Déplacement","Move"),split:()=>tr("Compagnie scindée","Warband split"),rec:()=>tr("Recrutement","Recruiting"),sum:()=>tr("Ange appelé","Angel summoned")};
 function diceScenes(from,to,ev,deeds){
   let was=from;
@@ -68,9 +74,11 @@ function diceScenes(from,to,ev,deeds){
 // seat -1: a game between two bots, nobody taps anything. The player taps the dice to roll their own (on the map a first window asks for it: s.ask, then the roll starts at once); those of the other side roll by themselves after a short pause; then the window closes with OK, or by itself after `pause` seconds (0: never)
 const Blank=i=>h("svg",{key:i,viewBox:"0 0 30 30",className:"die","aria-hidden":true},h("rect",{x:1,y:1,width:28,height:28,rx:6}),h("text",{x:15,y:21.5,textAnchor:"middle"},"?"));
 // auto: seconds before the dice of the player roll by themselves; later: other choices, under the button; tool: an icon next to it
-function Scene({s,seat,ok,pause,auto,reveal,later,tool,note}){
+// flat: in the bottom panel; hold: another window is open, nothing happens by itself; skip: a tap on the map moves on once the result is there
+function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
   const g=s.g,b=g.b,hit=s.k==="hit",die=s.k==="roll",own=(hit||die)&&s.e[hit?8:3]===seat,btn=useRef(null),[phase,setPhase]=useState(hit?0:die?own&&!s.ask?1:0:2),[,spin]=useState(0),[away,setAway]=useState(()=>typeof document!=="undefined"&&!!document.hidden),run=useRef(null);// 0 to roll, 1 rolling, 2 result
-  const secs=away?0:phase===0?own?auto||0:0:phase===2?pause||0:0;// nothing happens by itself while the page is hidden
+  if(skip)skip.current=()=>phase===2&&ok();
+  const secs=away||hold?0:phase===0?own?auto||0:0:phase===2?pause||0:0;// nothing happens by itself while the page is hidden
   useEffect(()=>{btn.current&&btn.current.focus({preventScroll:true});const f=()=>setAway(!!document.hidden);document.addEventListener("visibilitychange",f);return()=>document.removeEventListener("visibilitychange",f)},[]);
   useEffect(()=>{
     if(phase===0&&!own){const t=setTimeout(()=>setPhase(1),1100);return()=>clearTimeout(t)}
@@ -78,15 +86,19 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note}){
     if(secs){const t=setTimeout(()=>run.current(),secs*1000);return()=>clearTimeout(t)}
   },[phase,secs]);
   const go=()=>phase===0?s.ask?ok():setPhase(1):phase===2?ok():undefined;run.current=go;
-  const box=(o,label,...x)=>h("div",{className:"veil mid"+(later?" late":""),onClick:phase===2&&!["battle","do"].includes(s.k)?ok:undefined},h("div",{className:"scene "+s.k+(die&&own&&!s.ask?" mine":""),role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,h("div",{className:"row"},h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},s.k==="do"?[s.icon&&h(React.Fragment,{key:"i"},Icon(s.icon)),h("span",{key:"t"},s.btn)]:s.k==="battle"?[Icon("fight"),h("span",{key:"t"},tr("Au combat !","To battle!"))]:phase===2||!own||(die&&!s.ask)?"OK":die?tr("Lancer le dé","Roll the die"):tr("Lancer les dés","Roll the dice")),tool&&Tool(...tool)),(later||[]).map(([t,f])=>Btn(t,f,"quiet")),secs>0&&h("i",{key:"timer"+phase,className:"timer",style:{animationDuration:secs+"s"}})));
+  const press=h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},s.k==="do"?[s.icon&&h(React.Fragment,{key:"i"},Icon(s.icon)),h("span",{key:"t"},s.btn)]:s.k==="battle"?[Icon("fight"),h("span",{key:"t"},tr("Au combat !","To battle!"))]:phase===2||!own||(die&&!s.ask)?"OK":die?tr("Lancer le dé","Roll the die"):tr("Lancer les dés","Roll the dice"));
+  const timer=secs>0&&h("i",{key:"timer"+phase,className:"timer",style:{animationDuration:secs+"s"}}),more=(later||[]).map(([t,f])=>Btn(t,f,"quiet")),free=phase===2&&!["battle","do"].includes(s.k);
+  // what the other side did, above the first action of the player
+  const did=s.did&&s.did.length>0&&h("div",{key:"did",className:"feed told"},s.did.map((e,i)=>h(Said,{key:i,e,seat,brief:1})));
+  const box=(o,label,...x)=>flat?h("div",{className:"scene box "+s.k,role:"group","aria-label":label,"aria-live":"polite",style:{"--who":COL[o]}},h("div",{className:"body",onClick:free?ok:undefined},did,...x),h("div",{className:"row"},press,tool&&Tool(...tool),more),timer)
+    :h("div",{className:"veil mid",onClick:free?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},did,...x,h("div",{className:"row"},press,tool&&Tool(...tool)),more,timer));
   if(hit){
     const[,name,a,t,need,rolls,hits,dead,o,sym,left,full]=s.e,title=s.back?tr("Riposte","Strikes back"):tr("Attaque","Attack");
     const card=(n,who)=>h("div",{className:"fighter",style:{"--who":COL[who]}},h("span",{className:"mini"},Pic(n)),h("b",null,nm(n)));
-    return box(o,title,h("h2",null,Emblem({o,sym}),h("span",null,title,h("small",null,Who(o===seat?tr("Vous","You"):name,o)))),
-      h("div",{className:"versus"},card(a,o),Icon("fight"),card(t,1-o)),
-      h("p",{className:"soft"},rolls.length+tr(" dés. Chaque "," dice. Each ")+(need<6?need+tr(" ou plus"," or more"):"6")+tr(" est un coup réussi."," is a hit.")),
-      phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
-      phase<2?h("p",{className:"outcome soft"},phase?"…":own?tr("Touchez les dés pour les lancer.","Tap the dice to roll them."):name+tr(" lance les dés…"," rolls the dice…")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(dead.length>1?" : hors combat":" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full)));
+    return box(o,title,h("h2",null,Emblem({o,sym}),h("span",null,title," · ",Who(o===seat?tr("Vous","You"):name,o))),
+      h("div",{className:"versus"},card(a,o),h("div",{className:"middle"},
+        phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
+        phase<2?h("p",{className:"outcome soft"},rolls.length+tr(" dés, chaque "," dice, each ")+(need<6?need+tr(" ou plus"," or more"):"6")+tr(" réussit."," hits.")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full))),card(t,1-o)));
   }
   if(s.k==="do")return box(s.o,s.title,s.small&&h("small",null,s.small),s.w&&Emblem(s.w),h("h2",null,s.title),(note||s.text)&&h("p",{className:note?"":"soft"},note||s.text),s.extra);
   if(s.k==="battle"){
@@ -96,18 +108,15 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note}){
       note?h("p",null,note):h("p",{className:"soft"},tr("Terrain : ","Land: ")+nm(LAND[a.h])+". "+(d.o===seat?tr("Vous placez vos créatures en premier.","You place your creatures first."):g.n[d.o]+tr(" place ses créatures en premier."," places their creatures first."))),
       s.l&&s.l.length>0&&h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1}))));
   }
-  if(s.k==="told"){const title=s.title||tr("Résultat","Result");return box(s.o===undefined?g.p:s.o,title,h("h2",null,h("span",null,title,s.o!==undefined&&h("small",null,Who(g.n[s.o],s.o)))),h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat:seat<0?0:seat}))))}
+  if(s.k==="told"){const title=s.title||tr("Résultat","Result");return box(s.o===undefined?g.p:s.o,title,h("h2",null,h("span",null,title,s.o!==undefined&&[" · ",h("span",{key:"w"},Who(s.o===seat?tr("Vous","You"):g.n[s.o],s.o))])),h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat:seat<0?0:seat}))),(s.won||[]).map((e,i)=>h("section",{key:"a"+i,className:"won"},h("h3",null,e[5]===seat?tr("Votre compagnie gagne une créature !","Your warband gains a creature!"):g.n[e[5]]+tr(" gagne une créature"," gains a creature")),h("div",{className:"tiles"},wonAngels(g,e).map((n,k)=>h(Tile,{key:k,n}))))))}
   if(die){
     const[,name,v,o]=s.e,title=s.ask?tr("Lancez le dé","Roll the die"):tr("Lancer du dé","Roll of the die");
-    return box(o,title,h("h2",null,h("span",null,title,h("small",null,Who(o===seat?tr("Vous","You"):name,o)))),
+    // with the list of what the other side did there is no room for the die: the button rolls it
+    return box(o,title,h("h2",null,h("span",null,title,!s.ask&&[" · ",h("span",{key:"w"},Who(o===seat?tr("Vous","You"):name,o))])),
       note&&h("p",null,note),
-      s.ask?h("button",{className:"dice cup","aria-label":tr("Lancer le dé","Roll the die"),onClick:go},Blank(0)):h("span",{className:"dice"},phase===2?Face(v,"ok pop"):phase?Face(1+Math.floor(Math.random()*g.cfg.die),"spin"):Blank(0)),
-      phase<2?h("p",{className:"outcome soft"},phase?"…":s.ask?tr("Touchez le dé pour le lancer.","Tap the die to roll it."):name+tr(" lance le dé…"," rolls the die…")):h("p",{className:"outcome"},h("b",null,v),h("span",null,tr("Chaque compagnie qui bouge avance de ","Each warband that moves goes ")+v+tr(v>1?" cases.":" case.",v>1?" lands.":" land."))));
+      !did&&h("div",{className:"beside"},s.ask?h("button",{className:"dice cup","aria-label":tr("Lancer le dé","Roll the die"),onClick:go},Blank(0)):h("span",{className:"dice"},phase===2?Face(v,"ok pop"):phase?Face(1+Math.floor(Math.random()*g.cfg.die),"spin"):Blank(0)),
+      phase<2?!s.ask&&h("p",{className:"outcome soft"},"…"):h("p",{className:"outcome"},h("b",null,v),h("span",null,tr("Chaque compagnie qui bouge avance de ","Each warband that moves goes ")+v+tr(v>1?" cases.":" case.",v>1?" lands.":" land.")))));
   }
-  const o=actor(g),me=o===seat,side=b&&(b.phase==="move"?b.side:b.striker),w=b&&g.w[side?b.d:b.a],back=b&&b.phase==="strike"&&b.striker!==b.side;
-  return box(o,g.n[o],h("small",null,b?tr("Combat, manche ","Battle, round ")+b.round+tr(" sur "," of ")+lastRound(g):tr("Tour ","Round ")+(Math.floor(g.t/2)+1)),
-    w&&Emblem(w),h("h2",null,me?back?tr("À vous de riposter","Your turn to strike back"):tr("À vous de jouer","Your turn"):[tr("Au tour de ","The turn of "),Who(g.n[o],o)]),
-    (b||seat>=0)&&h("p",{className:"soft"},!b?me?tr("Lancez le dé.","Roll the die."):tr("Votre tour est terminé.","Your turn is over."):back?tr("Chaque créature au contact peut riposter.","Each creature in contact can strike back."):me?b.first[b.side]?tr("Placez vos créatures, puis attaquez.","Place your creatures, then attack."):tr("Bougez vos créatures, puis attaquez.","Move your creatures, then attack."):tr("Ses créatures bougent, puis attaquent.","Their creatures move, then attack.")));
 }
 
 // ---- guides
@@ -160,8 +169,6 @@ function theirTurn(g){
   if(!g.log.length||g.log[0][0]!=="turn")return[];
   const l=g.log.slice(1),j=l.findIndex(e=>e[0]==="turn");return(j<0?l:l.slice(0,j)).filter(e=>real(e)&&!["hit","step","cold"].includes(e[0])).reverse();
 }
-// a game against the bot opened again at the start of the player's turn: the summary they may not have read
-function unread(g){const l=g&&g.bot&&!g.bot.both&&g.win===null&&actor(g)!==g.bot.seat?theirTurn(g):[];return l.length&&(!g.b||l.some(e=>e[0]==="battle"))?{k:"report",l,bot:1}:null}
 // the angels won with the points of a battle, from its "win" event: one every 100 points, an archangel every 500
 function wonAngels(g,e){const n=Math.floor((g.s[e[5]]-e[2])/100);return[...Array(e[4]||0)].map((_,i)=>(n+i+1)%5?"angel":"archangel")}
 function Sheet({title,close,big,children,foot}){
@@ -176,9 +183,9 @@ function App(){
   const[session,setSession]=useState(()=>{learnLink();const l=fromHash();if(mustLearn()){after.current=l?{live:1}:null;return{type:"tuto"}}if(l)return l;const bot=savedBot(),live=savedLive();if(store("titan2Last")==="bot"&&bot&&bot.win===null)return{type:"bot"};return live?{...live,type:"live"}:bot&&bot.win===null?{type:"bot"}:null});
   const[now,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||(session&&session.type==="tuto"&&tutoGame(store("titan2Name")||tr("Joueur","Player")))||fresh(MODES.beginner,["",""]));
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
-  const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(()=>session&&session.type==="bot"?unread(now):null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
+  const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
   const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true,back:1,col:[0,1]})),[step,setStep]=useState(0),[look,setLook]=useState(null);
-  const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[want,setWant]=useState(""),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),last=useRef(null);last.current=now;
+  const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),last=useRef(null),skip=useRef(null);last.current=now;
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
   const wire=useRef(null),before=useRef(null),hist=useRef([]);
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
@@ -200,7 +207,7 @@ function App(){
   const live=session&&session.type==="live",seat=live?session.seat:0,over=g.win!==null;
   const duel=!!(session&&session.type==="bot"&&g.bot&&g.bot.both);// two bots play each other, seen from the first one's side
   const me=actor(g),wait=over||duel||me!==seat||(live&&!synced);
-  const clear=()=>{hist.current=[];setOff([]);setWant("");setScenes([]);setLook(null);pick(null);setParting(null);setFeed({k:0,l:[]})};
+  const clear=()=>{hist.current=[];setOff([]);setScenes([]);setLook(null);pick(null);setParting(null);setFeed({k:0,l:[]})};
   const show=all=>{const l=all.filter(real);return l.length&&setFeed(x=>({k:x.k+1,l}))};
 
   useEffect(()=>{
@@ -212,18 +219,16 @@ function App(){
       pick(null);setParting(null);set(x);setSynced(true);
       if(prev.win!==null&&x.win===null)setOff([]);
       const moved=actor(x)!==actor(prev),k=first?0:Math.max(0,(moved||x.win!==null?x.news||0:x.acc||0)-(prev.acc||0)),ev=x.log.slice(0,k).reverse(),ends=ev.filter(e=>["win","draw"].includes(e[0]));
-      const seen=!first?diceScenes(prev,x,ev):[];
+      const deeds=ev.filter(e=>DEED[e[0]]&&e[OWNER[e[0]]]!==session.seat).length,seen=!first?diceScenes(prev,x,ev,deeds>0&&deeds<7):[];
+      if(!first&&prev.b&&x.b&&prev.b.u.length===x.b.u.length){const i=x.b.u.findIndex((u,i)=>u.at+""!==prev.b.u[i].at+"");setLook(i<0?null:i)}
       const whole=actor(x)===session.seat&&!x.b&&!x.ph?theirTurn(x):[],news=whole.length?whole:x.news?x.log.slice(0,x.news).filter(e=>real(e)&&(first||!FIGHT.includes(e[0]))).reverse():[];
-      // the other player's turn is told in one popup, like the bot's; battles on the board are followed scene by scene
-      const told=news.length>0&&(x.win!==null||(actor(x)===session.seat&&(first||(moved&&!(prev.b&&x.b)))));
-      const result=!first&&prev.b&&ends.length>0,starts=!first&&!!x.b&&!prev.b&&x.w[x.b.a].o!==session.seat,report=result||(told&&!starts);
+      const result=!first&&prev.b&&ends.length>0&&x.win===null,starts=!first&&!!x.b&&!prev.b&&x.w[x.b.a].o!==session.seat;
+      if(result)seen.push(resultScene(x,ends,session.seat,1));
+      // attacked: a window says so; the rest of the turn is listed in the first box of the player's own turn
       if(starts)seen.push(battleScene(prev,x,news));
-      if(!first&&moved&&x.win===null&&!report&&!starts&&(actor(x)!==session.seat||(!x.b&&x.ph)))seen.push(turnScene(x));
       if(seen.length)setScenes(s=>[...s,...seen]);
-      if(result)setSheet({k:"report",l:told?news:ends});
-      else if(report)setSheet(s=>s&&s.k==="invite"&&x.t<1?s:{k:"report",l:news,foe:1,fight:x.b&&x.b.round});
-      else if(told||x.b||x.acc)show(x.log.slice(0,x.acc||x.news||0).reverse());
-      else if(!first)setSheet(s=>s&&s.k==="invite"?null:s);
+      show(x.log.slice(0,x.acc||x.news||0).reverse());
+      if(!first)setSheet(s=>s&&s.k==="invite"&&(x.t>0||!news.length)?null:s);
     },setNet);
     return()=>wire.current.close();
   },[live&&session.code,live&&session.seat,live&&session.at]);
@@ -246,29 +251,25 @@ function App(){
     // what the bot did on the map since its turn began; battles are followed scene by scene
     const theirs=g.bot&&actor(g)===g.bot.seat;hist.current=theirs?[...hist.current,...ev.filter(e=>real(e)&&!FIGHT.includes(e[0]))]:[];
     const starts=!!n.b&&!g.b&&(duel||actor(g)!==seat);
-    let win=null;
-    // two bots: everything is a scene that closes by itself
-    if(starts){seen.push(battleScene(g,n,duel?[]:hist.current));hist.current=[]}
-    else if(duel){if(ends.length)seen.push({id:++sceneNo,k:"told",g:n,l:ends})}
-    else if(practice&&!n.b)win={k:"practiced",l:ends};
-    else if(g.b&&ends.length){win={k:"report",l:ends};hist.current=[]}
-    else if(botDid&&turn&&!n.b&&!n.ph&&theirTurn(n).length)win={k:"report",l:theirTurn(n),bot:1};
-    else if(botDid&&turn&&hist.current.length&&!(g.b&&n.b))win={k:"report",l:hist.current,bot:1};
-    else if(ends.length)win={k:"report",l:ends};
-    if(turn&&!win&&!starts&&(duel||actor(n)!==seat||(n.b?tuto:n.ph)))seen.push(turnScene(n));
-    if(seen.length)setScenes(seen);if(win)setSheet(win);
+    if(starts){const s=battleScene(g,n,duel?[]:hist.current);seen.push(duel?{...s,pop:0}:s);hist.current=[]}
+    // the tutorial keeps a summary of its own; elsewhere it is in the first box of the player's turn
+    else if(practice&&!n.b)setSheet({k:"practiced",l:ends});
+    else if(ends.length&&tuto)setSheet({k:"report",l:ends});
+    else if(ends.length&&n.win===null){seen.push(resultScene(n,ends,duel?-1:seat,!duel));hist.current=[]}
+    else if(tuto&&botDid&&turn&&!n.b&&theirTurn(n).length)setSheet({k:"report",l:theirTurn(n),turn:1});
+    if(seen.length)setScenes(seen);
   };
 
   // the computer plays one action at a time so that it can be followed
   const bot=session&&(session.type==="bot"||(practice&&g.b))&&g.bot;
   useEffect(()=>{
     if(!bot||home||sheet||scenes.length||over||(!duel&&me!==bot.seat))return;
-    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),g.b?1300:1000);
+    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),g.b?500:700);
     return()=>clearTimeout(t);
   },[g,home,!!sheet,scenes.length,session]);
 
   // ---- practice
-  const startPractice=()=>{clear();setSession({type:"practice"});const x=practiceGame(store("titan2Name")||tr("Vous","You"),f.hz?2:0);set(x);setScenes(actor(x)===0?[]:[turnScene(x)]);setHome(false);setSheet(null)};
+  const startPractice=()=>{clear();setSession({type:"practice"});const x=practiceGame(store("titan2Name")||tr("Vous","You"),f.hz?2:0);set(x);setHome(false);setSheet(null)};
   const endPractice=()=>{clear();setSheet(null);setSession(null);setHome(true)};
 
   // ---- tutorial
@@ -303,7 +304,7 @@ function App(){
   const shareGame=async()=>{setCopied("");if(LOCAL&&pics.current&&!packKey()){setSheet({k:"share",busy:1});await sharePack(pics.current).catch(()=>{})}setSheet({k:"share"})};
   // the player sends this message by hand: there are no notifications
   const tell=()=>{const text=tr("À toi de jouer !","Your turn to play!"),url=inviteLink(session.code,1-session.seat);if(navigator.share&&!wide())navigator.share({text,url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text+" "+url).then(()=>setCopied("told"),()=>{})};
-  const resume=type=>{if(type==="bot"){const x=savedBot();if(!x)return;clear();store("titan2Last","bot");setSession({type});set(x);setSheet(unread(x))}else{const l=savedLive();if(!(live&&session.code===l.code)){clear();setSession({...l,type:"live"})}keepLive(l)}setHome(false)};
+  const resume=type=>{if(type==="bot"){const x=savedBot();if(!x)return;clear();store("titan2Last","bot");setSession({type});set(x);setSheet(null)}else{const l=savedLive();if(!(live&&session.code===l.code)){clear();setSession({...l,type:"live"})}keepLive(l)}setHome(false)};
 
   // ---- map
   const b=g.b,mine=g.w.map((_,i)=>i).filter(i=>g.w[i].o===seat);
@@ -347,7 +348,8 @@ function App(){
   const giveUp=()=>setSheet({k:"ask",title:tr("Abandonner la partie ?","Give up the game?"),text:g.n[1-seat]+tr(" gagnera la partie."," will win the game."),yes:tr("Abandonner","Give up"),go:()=>{setSheet(null);act(n=>{n.b=null;n.win=1-seat;n.quit=1});if(live)forget(session.code);else store("titan2Bot",null);setHome(true)}});
 
   // ---- bottom panel
-  const news=!scenes.length&&feed.l.length>0&&h("div",{className:"feed",key:"feed"+feed.k,"aria-live":"polite"},feed.l.slice(-3).map((e,i)=>h(Said,{key:i,e,seat})));
+  const busy=scenes.length>0,theirs=tuto||wait||busy?[]:theirTurn(g);// until the player acts, all that the other side did
+  const news=!busy&&(theirs.length||feed.l.length)>0&&h("div",{className:"feed",key:"feed"+feed.k,"aria-live":"polite"},(theirs.length?theirs:feed.l.slice(-3)).map((e,i)=>h(Said,{key:i,e,seat})));
   const strip=own&&!b&&h("div",{className:"bands offer"},mine.length>1&&Emblem(w,"which"),h("div",{className:"tiles"},tally(w.c).map(([n,count])=>h(Tile,{key:n,n,count,power:n==="titan"?power(g,n,w.o):0,click:()=>setSheet({k:"creature",n})}))));
   const foe=w&&!own&&!b&&h("div",{className:"bands"},h("p",{className:"hidden-band"},Emblem(w),h("span",null,h("b",null,g.n[w.o])," · "+w.c.length+tr(" créatures cachées"," hidden creatures"))),h("div",{className:"tiles"},w.c.map((_,i)=>h("div",{key:i,className:"tile back"},Emblem(w)))),mine.length>0&&Btn(tr("Revenir à mes compagnies","Back to my warbands"),()=>pick(null),"quiet"));
   // every warband, next to the map: yours, then the enemy's
@@ -376,7 +378,7 @@ function App(){
     const due=recruiting(g);
     title=tr("À vous de jouer","Your turn");
     if(full!==undefined){text=tr("Cette compagnie est pleine : scindez-la avant de lancer le dé.","This warband is full: split it before rolling.");main=[Btn(tr("Scinder la compagnie","Split the warband"),()=>{pick(full);setParting(half(g.w[full]))},"main","split")]}
-    else{main=[Btn(tr("Lancer le dé","Roll the die"),()=>setWant("roll"+g.t),"main",Face(5,"in"))];if(own&&canSplit(g,cur))main.push(Tool(tr("Scinder","Split"),()=>setParting([]),"split"))}
+    else{main=[Btn(tr("Lancer le dé","Roll the die"),roll,"main",Face(5,"in"))];if(own&&canSplit(g,cur))main.push(Tool(tr("Scinder","Split"),()=>setParting([]),"split"))}
     if(due.length)text=tr("Votre défense a tenu : elle peut recruter.","Your defence held: it may recruit.");
   }else if(g.ph===1){
     const stop=mayStop(g);title=h("span",{className:"with-die"},tr("Avancez de ","Move ")+g.roll,Face(g.roll,"in"));
@@ -399,41 +401,47 @@ function App(){
   const about=shownU&&h("div",{key:"about",className:"about",style:{"--who":COL[its.o]}},h("span",{className:"mini"},Pic(shownU.n)),h("div",null,h("h3",null,nm(shownU.n),Emblem(its)),h("p",null,
     h("span",{className:life<pow(g,shownU)?"hurt":""},tr("Vie ","Health "),h("b",null,life+"/"+pow(g,shownU))),h("span",null,Icon("power"),tr("Attaque ","Attack "),h("b",null,pow(g,shownU)+tr(" dés"," dice"))),h("span",null,Icon("skill"),tr("Mouvement et défense ","Move and defence "),h("b",null,C[shownU.n][1])),traits(shownU.n).filter(t=>t[0]!=="lord").map(([k,t])=>h("span",{key:k},Icon(k),t)))));
   const kinds=b?HZ[b.land].kinds.filter(k=>shown(b,k)):[];
-  const dock=h("section",{className:"dock"},steps,h("div",{className:"say"},h("h2",null,title),text&&h("p",null,text)),h("div",{className:"scroll"},about,news,calls,lines,offers,none,enter,!(offers&&offers.length)&&(strip||foe)),h("div",{className:"actions"},main));
 
-  // the main action of the moment comes in a window, which does it by itself after the delay of the settings (still: never by itself).
-  // It opens once nothing else is left to do; what is optional stays in the bottom panel. off: windows the player closed; want: one asked for from the panel
-  let todo=null;const hide=id=>{setOff(l=>[...l.slice(-9),id]);setWant("")},seeMap=id=>[b?tr("Voir le plateau","See the board"):tr("Voir la carte","See the map"),()=>hide(id)];
-  const offer=(id,s,ok,more)=>{todo={id,s:{k:"do",o:seat,g,...s},ok,later:[seeMap(id)],...more}};
+  // the main action of the moment comes in a box in the bottom panel, which does it by itself after the delay of the settings (still: never by itself).
+  // pop: a window over the game, only for what matters most. off: boxes the player closed, by a tap on the map or on "not yet"; the panel then offers the same actions, without a delay
+  let todo=null;const hide=id=>setOff(l=>[...l.slice(-9),id]),notYet=id=>[tr("Pas tout de suite","Not yet"),()=>hide(id)],did=!b&&g.ph===0?theirs:[];
+  // with the list of what the other side did, the box waits: a player who was away must be able to read it
+  const offer=(id,s,ok,more)=>{todo={id,s:{k:"do",o:seat,g,did,...s},ok,later:[notYet(id)],...more};if(did.length)todo.still=1};
   // a window with several creatures to choose from: the best one is ready, a tap takes another
-  const pickOne=(id,s,list,label,run,no)=>{const k=choice[0]===id&&list[choice[1]]?choice[1]:0;offer(id,{...s,btn:label+nm(list[k].n),extra:h("div",{className:"tiles"},list.map((x,i)=>h("div",{key:i,className:"pick"},h(Tile,{n:x.n,on:i===k&&list.length>1,click:()=>setChoice([id,i])}),x.w&&Emblem(x.w))))},()=>run(list[k]),{later:[[no,()=>hide(id)]]})};
+  const pickOne=(id,s,list,label,run,no,pop)=>{const k=choice[0]===id&&list[choice[1]]?choice[1]:0;offer(id,{...s,btn:label+nm(list[k].n),extra:h("div",{className:"tiles"},list.map((x,i)=>h("div",{key:i,className:"pick"},h(Tile,{n:x.n,on:i===k&&list.length>1,click:()=>setChoice([id,i])}),x.w&&Emblem(x.w))))},()=>run(list[k]),{pop,later:[[no,()=>hide(id)]]})};
   const byWorth=l=>l.slice().sort((x,y)=>val(g,y,seat)-val(g,x,seat)).map(n=>({n}));
   if(over){
-    const bye=g.quit&&live;if(!tuto&&!practice)offer("over"+g.t,{o:g.win===2?seat:g.win,title,text,btn:bye?tr("Accueil","Home"):tr("Revanche","Rematch")},bye?()=>setHome(true):again,{still:1,later:[!bye&&[tr("Accueil","Home"),()=>setHome(true)],seeMap("over"+g.t)].filter(Boolean)});
+    const bye=g.quit&&live;if(!tuto&&!practice)offer("over"+g.t,{o:g.win===2?seat:g.win,title,text,btn:bye?tr("Accueil","Home"):tr("Revanche","Rematch")},bye?()=>setHome(true):again,{still:1,pop:1,later:[!bye&&[tr("Accueil","Home"),()=>setHome(true)],[tr("Voir la carte","See the map"),()=>hide("over"+g.t)]].filter(Boolean)});
   }else if(!wait&&b){
     const id=[g.t,b.a,b.d,b.round,b.side,b.phase,b.striker].join("."),move=b.phase==="move",first=move&&b.first[b.side],back=!move&&b.striker!==b.side,small=tr("Combat, manche ","Battle, round ")+b.round+tr(" sur "," of ")+lastRound(g),its=g.w[(move?b.side:b.striker)?b.d:b.a];
     const help=move?canReinf(g):[],angels=move?callers(g):[],left=(k,l)=>l.length>0&&!off.includes(k+id);
-    if(left("reinf",help))pickOne("reinf"+id,{small,w:its,title:tr("Un renfort arrive","Reinforcement"),text:tr("Votre défense tient bon : une créature peut vous rejoindre.","Your defence holds: one creature may join you.")},byWorth(help),tr("Renfort : ","Reinforce: "),x=>act(n=>reinforce(n,x.n)),tr("Sans renfort","No reinforcement"));
-    else if(left("angel",angels))pickOne("angel"+id,{small,w:its,title:tr("Appelez un ange","Summon an angel"),text:tr("Il quitte une autre compagnie pour rejoindre ce combat.","It leaves another warband to join this battle.")},angels.map(([k,n])=>({n,k,w:g.w[k]})),tr("Appeler : ","Summon: "),x=>act(n=>callInBattle(n,x.k,x.n)),tr("Ne pas appeler","Do not summon"));
+    if(left("reinf",help))pickOne("reinf"+id,{small,w:its,title:tr("Un renfort arrive","Reinforcement"),text:tr("Votre défense tient bon : une créature peut vous rejoindre.","Your defence holds: one creature may join you.")},byWorth(help),tr("Renfort : ","Reinforce: "),x=>act(n=>reinforce(n,x.n)),tr("Sans renfort","No reinforcement"),1);
+    else if(left("angel",angels))pickOne("angel"+id,{small,w:its,title:tr("Appelez un ange","Summon an angel"),text:tr("Il quitte une autre compagnie pour rejoindre ce combat.","It leaves another warband to join this battle.")},angels.map(([k,n])=>({n,k,w:g.w[k]})),tr("Appeler : ","Summon: "),x=>act(n=>callInBattle(n,x.k,x.n)),tr("Ne pas appeler","Do not summon"),1);
     else if(move&&!b.u.some(canAct))offer("done"+id,{small,w:its,title:tr("Déplacement terminé","Moves done"),text:outside?tr("Plus aucune créature ne peut entrer.","No other creature can enter."):tr("Toutes vos créatures ont joué.","All your creatures have moved."),btn:tr("Passer à l’attaque","Go on to the attack"),icon:"fight"},doneMoving,{still:first&&outside>0});
-    // the first window of the player's turn in a battle tells what the other side did, and waits; in the tutorial the bubble says it
-    else if(!tuto&&(move||b.u.some(canAct))){const all=theirTurn(g),did=all.some(e=>e[0]==="battle")||off.some(x=>x.startsWith("go"+[g.t,b.a,b.d,b.round,b.side,"move"].join(".")))?[]:all;offer("go"+id,{small,extra:did.length>0&&h("div",{className:"feed told"},did.map((e,i)=>h(Said,{key:i,e,seat,brief:1}))),w:its,title:move?first?tr("Placez vos créatures","Place your creatures"):tr("Bougez vos créatures","Move your creatures"):back?tr("Ripostez","Strike back"):tr("Attaquez","Strike"),
-      text:move?first?tr("Une créature laissée dehors est perdue.","A creature left outside is lost."):tr("Amenez-les au contact de l’ennemi.","Bring them next to the enemy."):tr("Choisissez qui frappe qui.","Choose who strikes whom."),
-      btn:move?first?tr("Placer","Place"):tr("Bouger","Move"):back?tr("Riposter","Strike back"):tr("Attaquer","Strike")},()=>hide("go"+id),{still:did.length>0,later:move&&canFlee(g)?[[tr("Fuir","Flee"),()=>giveBattle("flee")]]:[],tool:move?[tr("Placer pour moi","Place for me"),forMe,"bot",tr("Pour moi","For me")]:[tr("Jouer pour moi","Play for me"),forMe,"bot",tr("Pour moi","For me")]})}
   }else if(!wait){
     const calls=calling(g),callId="call"+g.t+"."+calls.length,recs=recruiting(g).filter(([i])=>!off.includes("rec"+g.t+"."+i)),clash=g.ph===2?engs(g):[],can=mine.filter(i=>canSplit(g,i)),gone=mine.filter(i=>g.w[i].m).length;
     if(g.ph===0&&full!==undefined)offer("full"+g.t+"."+full,{w:g.w[full],title:tr("Compagnie pleine","Full warband"),text,btn:tr("Scinder la compagnie","Split the warband"),icon:"split"},()=>{hide("full"+g.t+"."+full);pick(full);setParting(half(g.w[full]))});
-    else if(calls.length&&!off.includes(callId))pickOne(callId,{w:g.w[calls[0][0]],title:tr("Appelez un ange","Summon an angel"),text:tr("Combat gagné : un ange d’une autre compagnie peut rejoindre celle-ci.","Battle won: an angel of another warband may join this one.")},calls.map(([i,k,n])=>({n,i,k,w:g.w[k]})),tr("Appeler : ","Summon: "),x=>act(n=>callAngel(n,x.i,x.k,x.n)),tr("Ne pas appeler","Do not summon"));
-    else if(recs.length&&(g.ph===3||(g.ph===0&&want!=="roll"+g.t))){const[i,l]=recs[0];pickOne("rec"+g.t+"."+i,{w:g.w[i],small:nm(LAND[g.w[i].h]),title:tr("Recrutez","Recruit"),text:g.ph?tr("Cette compagnie a bougé : elle gagne une créature.","This warband moved: it gains one creature."):tr("Votre défense a tenu : elle peut recruter.","Your defence held: it may recruit.")},byWorth(l),tr("Recruter : ","Recruit: "),x=>act(n=>recruit(n,i,x.n)),tr("Ne pas recruter","Do not recruit"))}
-    else if(g.ph===0){const id="roll"+g.t;offer(id,{k:"roll",ask:1,e:["roll",g.n[seat],0,seat]},roll,{later:tuto?[]:[can.length?[tr("Scinder d’abord","Split first"),()=>{if(can.length>1)return hide(id);pick(can[0]);setParting([])}]:seeMap(id)]})}
-    else if(g.ph===1&&mayStop(g)){const id="stop"+g.t+"."+gone,more=moving.length>0&&!tuto,end=()=>act(endMove);// with another warband to move, the time only closes the window: the player moves it, or ends
-      offer(id,{title:more?tr("Une autre compagnie peut bouger","Another warband can move"):moving.length?tr("Avez-vous fini de bouger ?","Done moving?"):tr("Déplacements terminés","Moves done"),text:moving.length?tr("Elle peut avancer de ","It can move ")+g.roll+".":gone?"":text,btn:more?tr("Bouger une autre compagnie","Move another warband"):tr("Terminer les déplacements","Finish moving")},more?()=>hide(id):end,more?{later:[[tr("Terminer les déplacements","Finish moving"),end]]}:{})}
+    else if(calls.length&&!off.includes(callId))pickOne(callId,{w:g.w[calls[0][0]],title:tr("Appelez un ange","Summon an angel"),text:tr("Combat gagné : un ange d’une autre compagnie peut rejoindre celle-ci.","Battle won: an angel of another warband may join this one.")},calls.map(([i,k,n])=>({n,i,k,w:g.w[k]})),tr("Appeler : ","Summon: "),x=>act(n=>callAngel(n,x.i,x.k,x.n)),tr("Ne pas appeler","Do not summon"),1);
+    else if(recs.length&&(g.ph===3||g.ph===0)){const[i,l]=recs[0];pickOne("rec"+g.t+"."+i,{w:g.w[i],small:nm(LAND[g.w[i].h]),title:tr("Recrutez","Recruit"),text:g.ph?tr("Cette compagnie a bougé : elle gagne une créature.","This warband moved: it gains one creature."):tr("Votre défense a tenu : elle peut recruter.","Your defence held: it may recruit.")},byWorth(l),tr("Recruter : ","Recruit: "),x=>act(n=>recruit(n,i,x.n)),tr("Ne pas recruter","Do not recruit"))}
+    else if(g.ph===0){const id="roll"+g.t;offer(id,{k:"roll",ask:1,e:["roll",g.n[seat],0,seat]},roll,{later:tuto?[]:[can.length?[tr("Scinder d’abord","Split first"),()=>{if(can.length>1)return hide(id);pick(can[0]);setParting([])}]:notYet(id)]})}
+    // while another warband can move, the panel says so and nothing presses the player
+    else if(g.ph===1&&mayStop(g)&&(tuto||!moving.length))offer("stop"+g.t+"."+gone,{title:moving.length?tr("Avez-vous fini de bouger ?","Done moving?"):tr("Déplacements terminés","Moves done"),text:moving.length?tr("L’autre compagnie peut aussi avancer de ","The other warband can also move ")+g.roll+".":gone?"":text,btn:tr("Terminer les déplacements","Finish moving")},()=>act(endMove));
     // a warband stands on an enemy: the window leads to the battle
-    else if(clash.length){const id="clash"+g.t+"."+clash.length,i=clash[0];offer(id,{k:"battle",a:g.w[i],d:g.w[foeAt(g,g.w[i].h,g.p)]},()=>{pick(null);act(n=>fight(n,i))},{later:tuto?[]:[clash.length>1?[tr("Choisir un autre combat","Choose another battle"),()=>hide(id)]:seeMap(id)]})}
+    else if(clash.length){const id="clash"+g.t+"."+clash.length,i=clash[0];offer(id,{k:"battle",a:g.w[i],d:g.w[foeAt(g,g.w[i].h,g.p)]},()=>{pick(null);act(n=>fight(n,i))},{later:tuto?[]:[clash.length>1?[tr("Choisir un autre combat","Choose another battle"),()=>hide(id)]:notYet(id)]})}
     else if(g.ph===3)offer("end"+g.t,{title:tr("Fin du tour","End of turn"),text:recruiting(g).length?tr("Vous pouvez encore recruter une créature.","You can still recruit a creature."):none&&none.length?"":tr("Vous avez tout joué.","You have nothing left to do."),extra:!tuto&&none&&none.length>0&&h("div",{className:"why"},none),btn:tr("Terminer le tour","End turn")},()=>{pick(null);act(endTurn)});
   }
   if(todo&&tuto&&tuto.pop)todo.later=[];
-  const asking=!!todo&&!home&&!!session&&!scenes.length&&!sheet&&!parting&&(!off.includes(todo.id)||want===todo.id)&&(!tuto||!!(tuto.pop||tuto.free));
+  const asking=!!todo&&!home&&!!session&&!scenes.length&&!sheet&&!parting&&!off.includes(todo.id)&&(!tuto||!!(tuto.pop||tuto.free));
+  // what fills the bottom panel: what is happening, then what to do, else the usual panel
+  const scene=busy&&scenes[0],ending=!!sheet&&["report","practiced"].includes(sheet.k),sum=ending&&sheet.turn&&!busy;// ending: a window that waits for the scenes
+  const open=s=>{if(!ending)setSheet(s)};
+  const play1=scene&&h(Scene,{key:"scene"+scene.id,s:scene,flat:!scene.pop,seat:duel?-1:seat,pause:scene.k==="battle"&&scene.pop?0:stay(scene,pause),auto:tuto?0:pause,hold:!!sheet&&!ending,skip,ok:()=>setScenes(l=>l.slice(1)),reveal:()=>setScenes(l=>l.length?[{...l[0],g:l[0].after},...l.slice(1)]:l)});
+  const wait1=tuto||(todo&&todo.still)?0:pause,ask1=asking&&h(Scene,{key:todo.id,s:todo.s,flat:!todo.pop,seat,pause:wait1,auto:wait1,ok:todo.ok,tool:todo.tool,later:todo.later||[],note:tuto&&tuto.pop?tuto.x():undefined});
+  const flat=play1&&!scene.pop?play1:sum?h(Scene,{key:"sum"+g.t,s:{k:"told",g,l:sheet.l,o:1-seat,title:tr("Son tour","Their turn")},flat:1,seat,pause:0,ok:()=>setSheet(null)}):asking&&!todo.pop?ask1:null;
+  const dock=h("section",{className:"dock"},steps,flat||[h("div",{key:"say"+(b?b.phase+b.striker+me:""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(strip||foe),news),h("div",{key:"actions",className:"actions"},main)]);
+  // the map while a box is open: a tap moves on once the result is there, or closes the box to play by hand
+  const touch=e=>{if(busy){e.stopPropagation();if(skip.current)skip.current()}else if(asking&&!todo.pop){if(tuto&&tuto.pop)e.stopPropagation();else hide(todo.id)}};
+  const hitting=scene&&scene.k==="hit"&&b&&scene.e[12],spot=spotOf(g,scene);
 
   // ---- sheets
   const shut=()=>setSheet(null);
@@ -453,8 +461,7 @@ function App(){
     if(k==="share"){const key=packKey();return h(Sheet,{title:tr("Partager le jeu","Share the game"),close:shut,foot:!sheet.busy&&Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),()=>{const l=[key&&"p="+key,f.learn&&"tuto"].filter(Boolean).join("&");send(page()+(l&&"#"+l))},"main","online")},sheet.busy?h("p",null,tr("Préparation des images…","Preparing the pictures…")):[h("p",{key:"a"},tr("Ce lien ouvre l’accueil du jeu, pour jouer contre le bot autant qu’on veut.","This link opens the home page of the game, to play against the bot as much as you like.")),h("p",{key:"b",className:key?"soft":"bad"},key?tr("Il apporte aussi les images. Gardez-le entre vous.","It also brings the pictures. Keep it between you."):tr("Sans les images : cet appareil ne peut pas les envoyer.","Without the pictures: this device cannot send them.")),h("div",{key:"learn"},Switch(tr("Commencer par le tutoriel","Start with the tutorial"),f.learn,()=>{setCopied("");setF({...f,learn:!f.learn})}),h("p",{className:"soft"},f.learn?tr("Il passe avant la première partie. On peut le sauter.","It comes before the first game. It can be skipped."):tr("Le tutoriel reste offert sur l’accueil.","The tutorial stays available on the home page."))),copied&&h("textarea",{key:"c",readOnly:true,rows:3,value:copied,"aria-label":tr("Lien du jeu","Game link"),onFocus:e=>e.target.select()})])}
     if(k==="wait")return h(Sheet,{title:tr("Création de la partie…","Creating the game…")});
     if(k==="error")return h(Sheet,{title:tr("Partie non créée","Game not created"),close:shut},h("p",null,sheet.deny?tr("La base de données a refusé la partie. Vérifiez ses règles.","The database refused the game. Check its rules."):tr("La base de données ne répond pas. Vérifiez votre connexion, puis réessayez.","The database does not answer. Check your connection, then try again.")));
-    // no timer and no other way out: it must be read before the turn begins
-    if(k==="report")return h(Sheet,{title:sheet.fight?tr("Combat, manche ","Battle, round ")+sheet.fight:sheet.bot?tr("Le tour du bot","The bot’s turn"):sheet.foe?tr("Le tour de ","The turn of ")+g.n[1-seat]:tr("Résultat","Result"),foot:sheet.fight?Btn(tr("Au combat !","To battle!"),shut,"main","fight"):Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Said,{key:i,e,seat})),sheet.l.filter(e=>e[0]==="win"&&e[4]>0).map((e,i)=>h("section",{key:"a"+i,className:"won"},h("h3",null,e[5]===seat?tr("Votre compagnie gagne une créature !","Your warband gains a creature!"):g.n[e[5]]+tr(" gagne une créature"," gains a creature")),h("div",{className:"tiles"},wonAngels(g,e).map((n,k)=>h(Tile,{key:k,n}))),h("p",{className:"soft"},tr("Une tous les 100 points : ","One every 100 points: ")+g.s[e[5]]+" points."))));
+    if(k==="report")return h(Sheet,{title:tr("Résultat","Result"),foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Said,{key:i,e,seat})));
     if(k==="ended")return h(Sheet,{title:tr("Partie terminée","Game over"),close:shut,foot:Btn(tr("Fermer","Close"),shut,"main")},h("p",null,sheet.n[0]+tr(" a abandonné. Victoire : "," gave up. Winner: ")+sheet.n[1]+"."));
     if(k==="ask")return h(Sheet,{title:sheet.title,close:shut,foot:[Btn(sheet.yes,sheet.go,"main"),Btn(tr("Annuler","Cancel"),shut,"quiet")]},h("p",null,sheet.text));
     if(k==="creature")return h(Sheet,{title:nm(sheet.n),close:sheet.from?()=>setSheet({k:sheet.from}):shut},h(Creature,{n:sheet.n}));
@@ -465,7 +472,7 @@ function App(){
     if(k==="moving")return h(Sheet,{title:tr("Guide de mouvement","Movement guide"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
     if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("Les deux derniers tours. La plus récente est en haut.","The last two rounds. The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1})))));
-    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Seg(tr("Fermeture des fenêtres","Windows close after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Avec OK","With OK")]]),h("p",{className:"soft"},tr("Après ce délai, la fenêtre se ferme et l’action proposée se fait toute seule. « Avec OK » : rien ne se fait sans vous. Le résumé du tour adverse attend toujours votre lecture.","After this time the window closes and the action it offers is done by itself. “With OK”: nothing happens without you. The summary of the other side’s turn always waits for you.")));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you.")));
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
@@ -499,11 +506,11 @@ function App(){
   const chip=o=>h("div",{key:o,className:"chip"+(!over&&me===o?" on":""),style:{"--who":COL[o]}},h("span",null,g.n[o]),h("b",null,g.s[o]));
   const round=Math.floor(g.t/2)+1,truce=g.t<2*g.cfg.truce;
   return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")},
-    h("header",{className:"top"},h("button",{className:"x",onClick:()=>setSheet({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b?tr("Combat ","Battle ")+b.round+"/"+lastRound(g):tr("Tour ","Round ")+round,h("small",null,b?nm(b.land):truce?tr("Trêve","Truce"):"")),chip(1-seat)),
-    h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[b?["fighting","fight",tr("Combat","Battle")]:["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,onClick:()=>setSheet({k})},Icon(icon),t)),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>setSheet({k:"log"})},Icon("log"))),
+    h("header",{className:"top"},h("button",{className:"x",onClick:()=>open({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b?tr("Combat ","Battle ")+b.round+"/"+lastRound(g):tr("Tour ","Round ")+round,h("small",null,b?nm(b.land):truce?tr("Trêve","Truce"):"")),chip(1-seat)),
+    h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[b?["fighting","fight",tr("Combat","Battle")]:["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,onClick:()=>open({k})},Icon(icon),t)),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>open({k:"log"})},Icon("log"))),
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
-    h("main",{className:"stage"},crew,b?h(Field,{g,sel:unit,look:b.u[look],moves,aims,hot,ready:canAct,tap:tapHex}):h(World,{g,P,cur,ready:moving,tap}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
-    dock,cutting,asking&&h(Scene,{key:todo.id,s:todo.s,seat,pause:tuto||todo.still?0:pause,auto:tuto||todo.still?0:pause,ok:todo.ok,tool:todo.tool,later:todo.later||[],note:tuto&&tuto.pop?tuto.x():undefined}),scenes.length>0&&h(Scene,{key:"scene"+scenes[0].id,s:scenes[0],seat:duel?-1:seat,pause:scenes[0].k==="battle"&&!duel?0:pause,auto:tuto?0:pause,ok:()=>setScenes(l=>l.slice(1)),reveal:()=>setScenes(l=>l.length?[{...l[0],g:l[0].after},...l.slice(1)]:l)}),!scenes.length&&sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
+    h("main",{className:"stage",onClickCapture:touch},crew,b?h(Field,{g,sel:hitting?hitting[0]:busy?-1:unit,look:b.u[hitting?hitting[1]:look],moves:busy?[]:moves,aims:busy?[]:aims,hot:busy?[]:hot,ready:busy?()=>false:canAct,tap:tapHex}):h(World,{g,P,cur,ready:moving,tap,spot}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
+    dock,cutting,asking&&todo.pop&&ask1,play1&&scene.pop&&play1,sheet&&!sum&&!(busy&&ending)&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
     tuto&&h(Coach,{key:"coach"+step,step:tuto,aside,go:nextStep,end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }
 if(typeof document!=="undefined"&&globalThis.ReactDOM)ReactDOM.createRoot(document.getElementById("root")).render(h(App));
