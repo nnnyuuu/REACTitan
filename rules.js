@@ -8,7 +8,11 @@ const C={titan:[6,4],angel:[6,4],archangel:[9,4],guardian:[12,2],warlock:[5,4],o
 const FLY=["angel","archangel","guardian","gargoyle","ranger","gorgon","griffon","wyvern","dragon"],SHOOT=["warlock","ranger","gorgon","minotaur","giant","dragon","hydra"],LORD=["titan","angel","archangel"],BASE=["ogre","centaur","gargoyle"];
 // terrain: [color, creatures from weakest to strongest, how many of each are needed to recruit the next]
 const T={plains:["#e3c12f",["centaur","lion","ranger"],[2,2]],woods:["#8ccf93",["centaur","warbear","unicorn"],[3,2]],brush:["#94913a",["gargoyle","cyclops","gorgon"],[2,2]],jungle:["#2f7a50",["gargoyle","cyclops","behemoth","serpent"],[2,3,2]],marsh:["#6b469c",["ogre","troll","ranger"],[2,2]],hills:["#7a5230",["ogre","minotaur","unicorn"],[3,2]],desert:["#e8803a",["lion","griffon","hydra"],[3,2]],swamp:["#3a6cc4",["troll","wyvern","hydra"],[3,2]],mountains:["#bd3a2c",["lion","minotaur","dragon","colossus"],[2,2,2]],tundra:["#aedcea",["troll","warbear","giant","colossus"],[2,2,2]],tower:["#d3d4da"]};
-const COL=["#e5534b","#35b6c9"];
+// colors of the players, chosen for each new game (cfg.col: two different places in PALETTE): the color, and a deeper one for the markers of the picture pack
+const PALETTE=[["#b07be8","#6a3a9c"],["#35b6c9","#14707c"],["#e5534b","#9a1c22"],["#5b8def","#2747a0"],["#5dbb63","#2b6e35"],["#f0893a","#a34f10"],["#ec7fb5","#a23468"],["#b9c0cc","#5a6270"]];
+const COL=["",""],DEEP=["",""];
+function setColors(c){(c||[0,1]).forEach((k,o)=>{[COL[o],DEEP[o]]=PALETTE[k]||PALETTE[o]})}
+setColors();
 const hd=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[0]+a[1]-b[0]-b[1]));
 const xy=([q,r],s)=>[s*1.73*(q+r/2),s*1.5*r];
 const hex=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return (x+s*Math.cos(a))+","+(y+s*Math.sin(a))}).join(" ");

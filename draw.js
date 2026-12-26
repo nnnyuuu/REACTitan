@@ -32,8 +32,8 @@ function Tile({n,power,on,off,dead,hurt,click,tag,count}){
   const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
   return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)+(count>1?" × "+count:"")},inside):h("div",{className:cls},inside);
 }
-// the game's own markers when the pack is there: red beasts and blue instruments, cream on a deeper color
-const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:["#9a1c22","#1a7396"][w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
+// the game's own markers when the pack is there: beasts and instruments, cream on a deeper tone of the player's color
+const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:DEEP[w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
 const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
 
 const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
