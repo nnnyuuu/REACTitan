@@ -12,6 +12,7 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `app.js` (screens). `style.css` for the look.
 - Modes (`MODES`): `beginner` (19 lands, 6 per warband, battles resolved automatically: `quick`), `medium` (19 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). In the first two, strikes back are automatic (`back`).
 - Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
+- Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0, no popups.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own: no "×2" or "1|1" counters.
 - After moving, a warband that gets no recruit is told why.
@@ -23,6 +24,7 @@ Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), mu
 - Titan counts above apply to `advanced`, which is for computers only. The other two must be phone friendly.
 - Splitting (`cfg.lax`): `beginner` and `medium` have no split on turn 1, then only a full warband must split (`mustSplit()`). `advanced` keeps the forced 4/4.
 - Entry side in battle (`from`) is one distinct side per neighbour, not checked against the printed board.
+- Towers: entered only with a first step (`arch`) from a neighbour, so with a 1, on every map, as on the original board. Teleports excepted.
 - No reroll: the owner sees it as cheating.
 - Map size is configurable (19, 37 or 96 lands), also d4 or d6, warband limit, opening truce.
 - Teleport triggers on the highest face of the chosen die. Tower range is 6 steps on the 96-land map, the map size on the small ones.
@@ -54,6 +56,7 @@ Creature guide, recruiting guide, movement guide, copy link, separator, home, gi
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
 - Map stays uncluttered: no creature count on warbands (tap one, even an enemy's, to see it), no highlighted arrows.
+- Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons with a tooltip (`Tool`). Longer lists of actions go above, one per line.
 - Backgrounds are dark red/black, not brown.
 
 ## Conventions

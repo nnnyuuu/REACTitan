@@ -2,6 +2,8 @@
 const tally=l=>Object.entries(l.reduce((m,c)=>(m[c]=(m[c]||0)+1,m),{}));
 const wide=()=>!globalThis.matchMedia||matchMedia("(min-width:900px)").matches;
 const Btn=(label,onClick,cls,icon)=>h("button",{key:label,className:"btn "+(cls||""),onClick},icon&&(typeof icon==="string"?Icon(icon):icon),h("span",null,label));
+// secondary actions: an icon with its name as a tooltip, so that the bottom row always stays on one line
+const Tool=(label,onClick,icon)=>h("button",{key:label,className:"btn tool",title:label,"aria-label":label,onClick},Icon(icon));
 const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h("span",null,label),h("div",{className:"seg",role:"group","aria-label":label},options.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t))));
 
 // ---- what happened
@@ -45,6 +47,7 @@ const Moving=()=>h("ol",{className:"how"},
   h("li",null,h("b",null,tr("Les signes entre les cases","The signs between lands")),[["triple",tr("À suivre si vous êtes en chemin","Must follow if already moving")],["arrow",tr("Au départ ou en chemin","Start or continue here")],["arch",tr("Au départ seulement","Only as your first step")],["block",tr("Sortie obligatoire si vous partez de cette case","Must exit this way if you start here")]].map(([t,x])=>h("p",{key:t,className:"sign-key"},h("svg",{viewBox:"-16 -16 32 32","aria-hidden":true},Sign(t)),x))),
   [
   [tr("Sur la carte","On the map"),tr("Chaque compagnie avance exactement du nombre du dé, sans demi-tour. Elle s’arrête dès qu’elle rencontre un ennemi, et l’attaque. Touchez une case brillante. Au moins une compagnie doit bouger.","Each warband moves exactly the number rolled, without turning back. It stops as soon as it meets an enemy, and attacks. Tap a glowing land. At least one warband has to move.")],
+  [tr("Tours","Towers"),tr("On entre dans une tour seulement depuis une case voisine, avec un 1 au dé, ou par téléportation. On ne la traverse jamais.","You enter a tower only from a land next to it, with a 1 on the die, or by teleport. You never pass through it.")],
   [tr("Scinder","Splitting"),tr("Une compagnie se scinde avant de lancer le dé. Les deux moitiés doivent ensuite se séparer, si c’est possible.","A warband splits before the die is rolled. The two halves then have to part, if they can.")],
   [tr("Trêve","Truce"),tr("Pendant les premiers tours, personne n’attaque. Si votre déplacement finit sur un ennemi, vous vous arrêtez juste avant.","During the first rounds nobody attacks. If your move ends on an enemy, you stop just before.")],
   [tr("Téléportation","Teleport"),tr("Sur un 6, une compagnie avec un titan, un ange ou un archange peut se téléporter depuis une tour. À 400 points, votre titan peut aussi se téléporter sur un ennemi. Une seule téléportation par tour.","On a 6, a warband with a titan, angel or archangel can teleport from a tower. At 400 points your titan can also teleport onto an enemy. Only one teleport per turn.")],
@@ -63,8 +66,8 @@ function App(){
   const[g,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||fresh(MODES.beginner,["",""]));
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
-  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:""}));
-  const wire=useRef(null),past=useRef([]);
+  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false}));
+  const wire=useRef(null),past=useRef([]),big=useRef(false);
   setMap(g.cfg.size);
 
   useEffect(()=>{store("lang",lang);document.documentElement.lang=lang},[lang]);
@@ -80,7 +83,8 @@ function App(){
   useEffect(()=>{const fn=()=>{getPack();const l=fromHash();if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
 
   const live=session&&session.type==="live",seat=live?session.seat:0,over=g.win!==null;
-  const me=actor(g),wait=over||me!==seat||(live&&!synced);
+  const duel=!!(session&&session.type==="bot"&&g.bot&&g.bot.both);// two bots play each other, seen from the first one's side
+  const me=actor(g),wait=over||duel||me!==seat||(live&&!synced);
   const clear=()=>{pick(null);setParting(null);setFeed({k:0,l:[]});past.current=[]};
   const show=l=>l.length&&setFeed(x=>({k:x.k+1,l}));
 
@@ -109,21 +113,22 @@ function App(){
     set(n);setParting(null);if(turn)pick(null);
     if(live&&wire.current)wire.current.push(n);
     show(ev);
-    if(ev.some(e=>["quick","win","draw"].includes(e[0])))setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
+    big.current=ev.some(e=>["quick","win","draw"].includes(e[0]));
+    if(!duel&&big.current)setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
   };
   const undo=()=>{const x=past.current.pop();set(x);if(live)wire.current.push(x);setParting(null);setFeed({k:0,l:[]})};
 
   // the computer plays one action at a time so that it can be followed
   const bot=session&&session.type==="bot"&&g.bot;
   useEffect(()=>{
-    if(!bot||home||sheet||over||me!==bot.seat)return;
-    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),g.b?750:g.ph===1?700:950);
+    if(!bot||home||sheet||over||(!duel&&me!==bot.seat))return;
+    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),duel?big.current?4000:1400:1000);
     return()=>clearTimeout(t);
   },[g,home,!!sheet,session]);
 
   // ---- starting
   const names=other=>[f.a.trim(),other];
-  const playBot=(level,cfg)=>{store("titan2Name",f.a.trim());const x=fresh(cfg,names(tr("Bot","Bot")+(level?tr(" difficile"," hard"):tr(" facile"," easy"))),{bot:{seat:1,level}});clear();store("titan2Last","bot");setSession({type:"bot"});set(x);setHome(false);setSheet(null);show(x.log)};
+  const playBot=(level,cfg)=>{if(!f.duel)store("titan2Name",f.a.trim());const x=fresh(cfg,f.duel?["Bot 1","Bot 2"]:names(tr("Bot","Bot")+(level?tr(" difficile"," hard"):tr(" facile"," easy"))),{bot:{seat:1,level,...(f.duel?{both:1}:{})}});clear();store("titan2Last","bot");setSession({type:"bot"});set(x);setHome(false);setSheet(null);show(x.log)};
   const playLive=async cfg=>{
     if(LOCAL&&pics.current&&!packKey()){setSheet({k:"wait"});await sharePack(pics.current).catch(()=>{})}
     store("titan2Name",f.a.trim());const x=fresh(cfg,names(f.b.trim()),packKey()?{pk:packKey()}:{}),code=newCode();setSheet({k:"wait"});
@@ -168,14 +173,14 @@ function App(){
 
   // ---- bottom panel
   const news=feed.l.length>0&&h("div",{className:"feed",key:"feed"+feed.k,"aria-live":"polite"},feed.l.slice(-3).map((e,i)=>h(Happened,{key:i,e})));
-  const back=past.current.length>0&&!wait&&Btn(tr("Annuler","Undo"),undo,"quiet","undo");
+  const back=past.current.length>0&&!wait&&Tool(tr("Annuler","Undo"),undo,"undo");
   const strip=own&&!b&&h("div",{className:"bands"},mine.length>1&&h("div",{className:"tabs"},mine.map(i=>h("button",{key:i,className:i===cur?"on":"","aria-pressed":i===cur,"aria-label":tr("Compagnie ","Warband ")+(mine.indexOf(i)+1),onClick:()=>{pick(i);setParting(null)}},Emblem(g.w[i]),h("span",null,g.w[i].c.length+"/"+cap(g))))),
     h("div",{className:"tiles"},w.c.map((n,i)=>h(Tile,{key:i,n,power:n==="titan"?power(g,n,w.o):0,click:()=>setSheet({k:"creature",n})}))));
   const foe=w&&!own&&!b&&h("div",{className:"bands"},h("p",{className:"hidden-band"},Emblem(w),h("span",null,h("b",null,g.n[w.o])," · "+w.c.length+tr(" créatures cachées"," hidden creatures"))),h("div",{className:"tiles"},w.c.map((_,i)=>h("div",{key:i,className:"tile back"},Emblem(w)))),mine.length>0&&Btn(tr("Revenir à mes compagnies","Back to my warbands"),()=>pick(null),"quiet"));
-  let title,text,main=[];
+  let title,text,main=[],lines=[];
   if(over){
-    title=g.win===2?tr("Égalité","Draw"):g.win===seat?tr("Victoire !","Victory!"):tr("Défaite","Defeat");text=g.win===2?tr("Les deux titans sont tombés.","Both titans have fallen."):g.n[g.win]+tr(" gagne la partie."," wins the game.");
-    main=[(!g.quit||!live)&&Btn(tr("Revanche","Rematch"),again,"main"),Btn(tr("Accueil","Home"),()=>setHome(true),g.quit&&live?"main":"quiet")];
+    title=g.win===2?tr("Égalité","Draw"):duel?tr("Partie terminée","Game over"):g.win===seat?tr("Victoire !","Victory!"):tr("Défaite","Defeat");text=g.win===2?tr("Les deux titans sont tombés.","Both titans have fallen."):g.n[g.win]+tr(" gagne la partie."," wins the game.");
+    main=[(!g.quit||!live)&&Btn(tr("Revanche","Rematch"),again,"main"),g.quit&&live?Btn(tr("Accueil","Home"),()=>setHome(true),"main"):Tool(tr("Accueil","Home"),()=>setHome(true),"home")];
     if(g.quit)text=g.n[1-g.win]+tr(" a abandonné. "," gave up. ")+text;
   }else if(wait){
     title=live&&!synced?tr("Connexion…","Connecting…"):bot?g.n[me]+tr(" joue…"," is playing…"):tr("Au tour de ","Waiting for ")+g.n[me];
@@ -185,17 +190,17 @@ function App(){
     title=b.phase==="move"?tr("Placez vos créatures","Place your creatures"):b.striker===b.side?tr("Attaquez","Strike"):tr("Ripostez","Strike back");
     text=b.phase==="move"?outside?tr("Touchez une case blanche pour faire entrer la créature choisie.","Tap a white hex to bring in the chosen creature."):tr("Touchez une case blanche, ou terminez.","Tap a white hex, or finish."):tr("Touchez un ennemi en rouge. 6 × 4+ : 6 dés, chaque 4 ou plus touche.","Tap a red enemy. 6 × 4+: 6 dice, each 4 or more hits.");
     if(b.phase==="move"){
-      canReinf(g).forEach(c=>main.push(Btn(tr("Renfort : ","Reinforce: ")+nm(c),()=>act(n=>reinforce(n,c),true),"",h("span",{className:"mini"},Pic(c)))));
-      callers(g).forEach(([k,c])=>main.push(h("button",{key:"call"+k+c,className:"btn",onClick:()=>act(n=>callInBattle(n,k,c),true)},Emblem(g.w[k]),h("span",null,tr("Appeler : ","Summon: ")+nm(c)))));
+      canReinf(g).forEach(c=>lines.push(Btn(tr("Renfort : ","Reinforce: ")+nm(c),()=>act(n=>reinforce(n,c),true),"",h("span",{className:"mini"},Pic(c)))));
+      callers(g).forEach(([k,c])=>lines.push(h("button",{key:"call"+k+c,className:"btn",onClick:()=>act(n=>callInBattle(n,k,c),true)},Emblem(g.w[k]),h("span",null,tr("Appeler : ","Summon: ")+nm(c)))));
       main.push(Btn(tr("Terminer le déplacement","Finish moving"),doneMoving,"main"));
     }
-    main.push(Btn(b.phase==="move"?tr("Placer pour moi","Place for me"):tr("Attaquer pour moi","Strike for me"),forMe,"quiet","bot"));
-    if(b.phase==="move"&&canFlee(g))main.push(Btn(tr("Fuir","Flee"),()=>giveBattle("flee"),"quiet"));
+    main.push(b.phase==="move"?Tool(tr("Placer pour moi","Place for me"),forMe,"bot"):Btn(tr("Attaquer pour moi","Strike for me"),forMe,"","bot"));
+    if(b.phase==="move"&&canFlee(g))main.push(Tool(tr("Fuir","Flee"),()=>giveBattle("flee"),"flag"));
   }else if(g.ph===0){
     const due=recruiting(g);
     title=tr("À vous de jouer","Your turn");
     if(full!==undefined){text=tr("Cette compagnie est pleine : scindez-la avant de lancer le dé.","This warband is full: split it before rolling.");main=[Btn(tr("Scinder la compagnie","Split the warband"),()=>{pick(full);setParting(half(g.w[full]))},"main","split")]}
-    else{main=[Btn(tr("Lancer le dé","Roll the die"),roll,"main",Face(5,"in"))];if(own&&canSplit(g,cur))main.push(Btn(tr("Scinder","Split"),()=>setParting([]),"quiet","split"))}
+    else{main=[Btn(tr("Lancer le dé","Roll the die"),roll,"main",Face(5,"in"))];if(own&&canSplit(g,cur))main.push(Tool(tr("Scinder","Split"),()=>setParting([]),"split"))}
     if(due.length)text=tr("Votre défense a tenu : elle peut recruter.","Your defence held: it may recruit.");
   }else if(g.ph===1){
     const stop=mayStop(g);title=h("span",{className:"with-die"},tr("Avancez de ","Move ")+g.roll,Face(g.roll,"in"));
@@ -203,7 +208,7 @@ function App(){
     if(stop)main=[Btn(tr("Terminer les déplacements","Finish moving"),()=>act(endMove,true),"main")];
   }else if(g.ph===2){
     title=tr("Combat !","Battle!");text=tr("Choisissez le combat à livrer.","Choose the battle to fight.");
-    main=engs(g).map(i=>h("button",{key:i,className:"btn main",onClick:()=>{pick(null);act(n=>fight(n,i))}},Emblem(g.w[i]),h("span",null,tr("Combattre : ","Fight: ")+nm(LAND[g.w[i].h])),Icon("fight")));
+    lines=engs(g).map(i=>h("button",{key:i,className:"btn main",onClick:()=>{pick(null);act(n=>fight(n,i))}},Emblem(g.w[i]),h("span",null,tr("Combattre : ","Fight: ")+nm(LAND[g.w[i].h])),Icon("fight")));
   }else{
     title=recruiting(g).length?tr("Recrutez","Recruit"):tr("Fin du tour","End of turn");text=recruiting(g).length?tr("Une créature par compagnie qui a bougé.","One creature for each warband that moved."):"";
     main=[Btn(tr("Terminer le tour","End turn"),()=>{pick(null);act(endTurn,true)},recruiting(g).length?"":"main")];
@@ -216,19 +221,20 @@ function App(){
   const enter=b&&!wait&&b.phase==="move"&&outside>0&&h("div",{className:"tiles"},b.u.map((u,i)=>u.s===b.side&&!u.at&&h(Tile,{key:i,n:u.n,power:pow(g,u),on:i===unit,click:()=>pick(i)})));
   const about=su&&su.at&&h("p",{className:"about"},h("b",null,nm(su.n)),h("span",null,Icon("power",tr("Force","Power")),pow(g,su)),h("span",null,Icon("skill",tr("Habileté","Skill")),C[su.n][1]),h("span",null,tr("vie ","health ")+Math.max(0,pow(g,su)-su.dmg)),traits(su.n).filter(t=>t[0]!=="lord").map(t=>Icon(...t)));
   const kinds=b?HZ[b.land].kinds.filter(k=>shown(b,k)):[];
-  const dock=h("section",{className:"dock"},steps,h("div",{className:"say"},h("h2",null,title),text&&h("p",null,text)),h("div",{className:"scroll"},news,offers,none,enter,about,!(offers&&offers.length)&&(strip||foe)),h("div",{className:"actions"},calls,main,back));
+  const dock=h("section",{className:"dock"},steps,h("div",{className:"say"},h("h2",null,title),text&&h("p",null,text)),h("div",{className:"scroll"},news,calls,lines,offers,none,enter,about,!(offers&&offers.length)&&(strip||foe)),h("div",{className:"actions"},main,back));
 
   // ---- sheets
   const shut=()=>setSheet(null);
   const modes=["beginner","medium","advanced"].filter(k=>k!=="advanced"||wide());
   const sheetView=()=>{
     const k=sheet.k;
-    if(k==="new"){const solo=sheet.vs==="bot";return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>!f.a.trim()||(!solo&&!f.b.trim())?setF({...f,bad:true}):solo?playBot(f.level,MODES[f.mode]):playLive(MODES[f.mode]),"main")},
+    if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,lack=!auto&&(!f.a.trim()||(!solo&&!f.b.trim()));return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>lack?setF({...f,bad:true}):solo?playBot(f.level,MODES[f.mode]):playLive(MODES[f.mode]),"main")},
       h("div",{className:"modes",role:"group"},modes.map(m=>h("button",{key:m,className:m===f.mode?"on":"","aria-pressed":m===f.mode,onClick:()=>setF({...f,mode:m})},h("b",null,modeName(m)),h("span",null,modeText(m))))),
       solo&&Seg(tr("Difficulté","Difficulty"),f.level,v=>setF({...f,level:v}),[[0,tr("Facile","Easy")],[1,tr("Difficile","Hard")]]),
-      h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})})),
-      !solo&&h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})})),f.bad&&(!f.a.trim()||(!solo&&!f.b.trim()))&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")))}
-    if(k==="invite")return h(Sheet,{title:tr("Invitez votre adversaire","Invite your opponent"),close:shut,foot:Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),copy,"main","online")},h("p",null,tr("Envoyez ce lien une seule fois. Ensuite, chaque tour arrive tout seul sur les deux appareils.","Send this link once. After that every turn shows up by itself on both devices.")),h("p",{className:"soft"},tr("Gardez-le privé : il donne accès à la partie.","Keep it private: it gives access to the game.")),copied&&h("textarea",{readOnly:true,rows:3,value:copied,"aria-label":tr("Lien d’invitation","Invite link"),onFocus:e=>e.target.select()}));
+      solo&&h("div",{className:"field-row"},h("span",{id:"duel"},tr("Deux bots s’affrontent","Two bots play each other")),h("button",{className:"switch",role:"switch","aria-checked":f.duel,"aria-labelledby":"duel",onClick:()=>setF({...f,duel:!f.duel})},h("i"))),
+      auto?h("p",{className:"soft"},tr("Vous regardez la partie du côté du Bot 1. Ouvrez le menu pour faire une pause.","You watch the game from Bot 1’s side. Open the menu to pause.")):h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})})),
+      !solo&&h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})})),f.bad&&lack&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")))}
+    if(k==="invite")return h(Sheet,{title:tr("Invitez votre adversaire","Invite your opponent"),close:shut,foot:Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),copy,"main","online")},h("p",null,tr("Envoyez ce lien une seule fois. Ensuite, chaque tour arrive tout seul sur les deux appareils.","Send this link once. After that every turn shows up by itself on both devices.")),h("p",{className:"soft"},tr("Gardez-le privé : il donne accès à la partie.","Keep it private: it gives access to the game.")),g.pk?h("p",{className:"soft"},tr("Ce lien apporte aussi les images sur l’autre appareil.","This link also brings the pictures to the other device.")):LOCAL&&pics.current&&h("p",{className:"bad"},tr("Les images n’ont pas pu être envoyées : l’autre appareil verra les dessins.","The pictures could not be sent: the other device will show the drawings.")),copied&&h("textarea",{readOnly:true,rows:3,value:copied,"aria-label":tr("Lien d’invitation","Invite link"),onFocus:e=>e.target.select()}));
     if(k==="wait")return h(Sheet,{title:tr("Création de la partie…","Creating the game…")});
     if(k==="error")return h(Sheet,{title:tr("Partie non créée","Game not created"),close:shut},h("p",null,sheet.deny?tr("La base de données a refusé la partie. Vérifiez ses règles.","The database refused the game. Check its rules."):tr("La base de données ne répond pas. Vérifiez votre connexion, puis réessayez.","The database does not answer. Check your connection, then try again.")));
     if(k==="report")return h(Sheet,{title:sheet.since?tr("Pendant le tour adverse","During the enemy turn"):tr("Résultat","Result"),close:shut,foot:Btn(tr("Continuer","Continue"),shut,"main")},sheet.l.map((e,i)=>h(Happened,{key:i,e})));
