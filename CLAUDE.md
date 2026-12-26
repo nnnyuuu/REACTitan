@@ -60,7 +60,9 @@ No notifications: the owner found it too complicated. While waiting online, a bu
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
-- Map stays uncluttered: no creature count on warbands (tap one, even an enemy's, to see it), no highlighted arrows.
+- Map stays uncluttered: no creature count on warbands, no highlighted arrows. The column on its left (`.crew`) lists every warband in its player's color, with the count: yours, then the enemy's. Gold: can still move.
+- Lands in reach have an outline, the others are dimmed: green to move, red to attack, dashed purple to teleport. Green also on the battle board. Creature pictures are square: never put them in a circle.
+- Latest actions: the player of the device on the left, the other on the right (like the names at the top), with the emblem of the warband. Never more than this round and the one before (`lately()`), so that nobody can work out what a warband contains.
 - Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons (`Tool`) with a short name under them on phones, a tooltip on computers. Longer lists of actions go above, one per line.
 - Backgrounds are dark red/black, not brown.
 

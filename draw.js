@@ -45,15 +45,17 @@ const best=(g,w,j)=>{const l=recruits(w,LAND[j],cap(g));return l.sort((a,b)=>val
 function World({g,P,cur,ready,tap}){
   const big=g.cfg.size===BIG,W=big?1060:392,H=big?950:362;
   const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?tr("Aller en ","Go to ")+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
-  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"},
+  return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":"")},
     h("defs",null,h("linearGradient",{id:"shade",x1:0,y1:0,x2:0,y2:1},h("stop",{offset:0,stopColor:"#fff",stopOpacity:.16}),h("stop",{offset:1,stopColor:"#000",stopOpacity:.24}))),
     POS.map((p,j)=>{const[x,y]=mid(p),k=LAND[j],here=g.w.some(w=>w.h===j);
-      return h("g",{key:j,className:"land"+(P[j]?" go":""),"data-land":j,...keys(j,()=>tap(j))},h("polygon",{points:outline(p),fill:T[k][0]}),h("polygon",{points:outline(p),fill:"url(#shade)"}),
+      return h("g",{key:j,className:"land"+(P[j]?" go":g.w[cur]&&g.w[cur].h===j?" from":""),"data-land":j,...keys(j,()=>tap(j))},h("polygon",{points:outline(p),fill:T[k][0]}),h("polygon",{points:outline(p),fill:"url(#shade)"}),
         !here&&!P[j]&&ART[k]&&h("image",{href:ART[k],x:x-16,y:y-25,width:32,height:32,opacity:.75}),
         h("text",{x,y:y+21,fill:ink(k)},nm(k)))}),
     E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.52})`},Sign(t))}),
+    // green: move, red: attack, purple: teleport
+    Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")})),
     // what waits on each land in reach: a fight, or the best recruit
-    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("circle",{cx:x,cy:y-9,r:17}),c?ART[c]?h("image",{href:ART[c],x:x-13,y:y-22,width:26,height:26}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.foot,transform:`translate(${x-8},${y-17}) scale(.66)`}))}),
+    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("rect",{x:x-17,y:y-26,width:34,height:34,rx:7}),c?ART[c]?h("image",{href:ART[c],x:x-15,y:y-24,width:30,height:30}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.foot,transform:`translate(${x-10},${y-19}) scale(.83)`}),P[j].tp&&h("g",{className:"spark"},h("circle",{cx:x+16,cy:y-25,r:9}),h("path",{d:ICON.magic,transform:`translate(${x+9.4},${y-31.6}) scale(.55)`})))}),
     g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p,m=marker(w);
       return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:m.bg}),h("path",{d:m.d,fill:m.fill,fillRule:"evenodd",transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
 }
