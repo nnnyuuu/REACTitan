@@ -12,28 +12,30 @@ const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(
 const real=e=>e[0]!=="turn";
 // the log, newest first, cut into rounds (one turn of each player)
 function rounds(g){let t=g.t;const out=[];g.log.forEach(e=>{if(!real(e))return t--;const n=Math.floor(t/2)+1,last=out[out.length-1];if(last&&last.n===n)last.l.push(e);else out.push({n,l:[e]})});return out}
+// a player's name in their color
+const Who=(name,o)=>h("b",{key:"who"+o,className:"who",style:{color:COL[o]}},name);
 function Happened({e,brief}){
   const[k,a,b,c,d,r,hits,dead]=e;
   const line=(icon,...x)=>h("div",{className:"event"},icon&&Icon(icon),h("div",null,...x));
   if(k==="turn")return null;
-  if(k==="start")return line("lord",a+tr(" commence."," goes first."));
-  if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,a+tr(" lance le dé : "," rolls: "),h("b",null,b)));
-  if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,a+tr(" recrute : "," recruits: "),h("b",null,nm(b))));
-  if(k==="move")return line("foot",a+(d?tr(" se téléporte : "," teleports: "):tr(" avance : "," moves: ")),h("b",null,nm(b)+" → "+nm(c)));
-  if(k==="split")return line("split",a+tr(" scinde une compagnie : "," splits a warband: "),h("b",null,c+" + "+d));
-  if(k==="sum")return line("lord",a+tr(" appelle : "," summons: ")+nm(b));
+  if(k==="start")return line("lord",Who(a,b),tr(" commence."," goes first."));
+  if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,Who(a,c),tr(" lance le dé : "," rolls: "),h("b",null,b)));
+  if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,Who(a,d),tr(" recrute : "," recruits: "),h("b",null,nm(b))));
+  if(k==="move")return line("foot",Who(a,r),(d?tr(" se téléporte : "," teleports: "):tr(" avance : "," moves: ")),h("b",null,nm(b)+" → "+nm(c)));
+  if(k==="split")return line("split",Who(a,r),tr(" scinde une compagnie : "," splits a warband: "),h("b",null,c+" + "+d));
+  if(k==="sum")return line("lord",Who(a,c),tr(" appelle : "," summons: ")+nm(b));
   if(k==="cold")return line("skull",tr("Le froid blesse : ","The cold hurts: ")+a.map(nm).join(", "));
   if(k==="battle")return line("fight",tr("Combat ! Terrain : ","Battle! Land: ")+nm(a));
   if(k==="draw")return line("skull",tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
-  if(k==="win")return line("lord",h("b",null,a+tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
+  if(k==="win")return line("lord",Who(a,r),h("b",null,tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
   if(k==="quick"){
     const[,names,owners,was,left,land,win]=e;
-    if(brief)return line("fight",names[0]+tr(" attaque "," attacks ")+names[1]+" ("+nm(land)+"). ",win&&win[0]==="win"?h("b",null,win[1]+tr(" gagne : +"," wins: +")+win[2]+" points."):tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
+    if(brief)return line("fight",Who(names[0],owners[0]),tr(" attaque "," attacks "),Who(names[1],owners[1])," ("+nm(land)+"). ",win&&win[0]==="win"?h("span",null,Who(win[1],win[5]),tr(" gagne : +"," wins: +")+win[2]+" points."):tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
     return h("div",{className:"quick"},h("p",null,Icon("fight"),tr("Combat : ","Battle: ")+nm(land)),
-      [0,1].map(s=>{const rest=left[s].slice();return h("div",{key:s,className:"side",style:{borderColor:COL[owners[s]]}},h("b",null,names[s]," ",h("small",null,s?tr("défend","defends"):tr("attaque","attacks"))),h("div",{className:"tiles"},was[s].map((n,i)=>{const p=rest.indexOf(n);if(p>=0)rest.splice(p,1);return h(Tile,{key:i,n,dead:p<0})})))}),
+      [0,1].map(s=>{const rest=left[s].slice();return h("div",{key:s,className:"side",style:{borderColor:COL[owners[s]]}},h("b",null,Who(names[s],owners[s])," ",h("small",null,s?tr("défend","defends"):tr("attaque","attacks"))),h("div",{className:"tiles"},was[s].map((n,i)=>{const p=rest.indexOf(n);if(p>=0)rest.splice(p,1);return h(Tile,{key:i,n,dead:p<0})})))}),
       win&&h(Happened,{e:win}));
   }
-  if(brief)return line("fight",nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")+(dead.length?tr(", hors combat : ",", slain: ")+dead.map(nm).join(", "):""));
+  if(brief)return line("fight",Who(a,e[8])," · "+nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")+(dead.length?tr(", hors combat : ",", slain: ")+dead.map(nm).join(", "):""));
   return h("div",{className:"event hit"},h("span",{className:"mini"},Pic(b)),h("div",null,h("div",null,h("b",null,nm(b))," → "+nm(c)+" · "+tr("il faut ","needs ")+d+"+"),Hits(r,d),h("div",null,h("b",null,hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")),dead.length?" · "+tr("hors combat : ","slain: ")+dead.map(nm).join(", "):"")));
 }
 

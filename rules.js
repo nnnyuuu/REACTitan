@@ -58,7 +58,7 @@ function fresh(cfg,names,opts={}){
   setMap(cfg.size);
   const side=Math.random()<.5?1:0,p=Math.random()<.5?1:0,s=Math.floor(Math.random()*10);
   const c=["titan","angel",...BASE,...(cfg.start===8?BASE:cfg.start===6?["ogre"]:[])];
-  return{v:VERSION,cfg,n:[...names],t:0,p,ph:0,roll:0,s:[0,0],win:null,b:null,...opts,log:[["start",names[p]]],
+  return{v:VERSION,cfg,n:[...names],t:0,p,ph:0,roll:0,s:[0,0],win:null,b:null,...opts,log:[["start",names[p],p]],
     w:[0,1].map(o=>({o,sym:(s+o*3)%10,h:(o^side)*3*(cfg.size===BIG?1:cfg.size),raw:cfg.lax?0:1,c:[...c]}))};
 }
 // Turn phases (g.ph): 0 split then roll, 1 move, 2 fight, 3 recruit
@@ -122,11 +122,11 @@ function targets(g,u){const b=g.b;if(!u.at||u.s!==b.striker||u.done)return[];con
 if(u.s!==b.side||!SHOOT.includes(u.n))return[];return on(b).filter(x=>{const d=hd(u.at,x.at);return x.s!==u.s&&live(x)&&d>1&&d<=C[u.n][1]-1&&(u.n==="warlock"||!LORD.includes(x.n))&&!!odds(g,u,x)})}
 function strike(g,u,t){const d=hd(u.at,t.at),{num:need,dice}=odds(g,u,t),rolls=[...Array(dice)].map(()=>1+Math.floor(Math.random()*6));
 let hits=rolls.filter(r=>r>=need).length;const total=hits,dead=[],give=x=>{const k=Math.min(hits,pow(g,x)-x.dmg);if(k<=0)return;x.dmg+=k;hits-=k;if(x.dmg>=pow(g,x))dead.push(x.n)};give(t);
-if(d===1)foes(g.b,u).filter(x=>x!==t&&(o=>o.num<=need&&o.dice>=dice)(odds(g,u,x))).forEach(give);u.done=1;g.log.unshift(["hit",g.n[g.w[u.s?g.b.d:g.b.a].o],u.n,t.n,need,rolls.join(""),total,dead])}
+if(d===1)foes(g.b,u).filter(x=>x!==t&&(o=>o.num<=need&&o.dice>=dice)(odds(g,u,x))).forEach(give);u.done=1;g.log.unshift(["hit",g.n[g.w[u.s?g.b.d:g.b.a].o],u.n,t.n,need,rolls.join(""),total,dead,g.w[u.s?g.b.d:g.b.a].o])}
 // loser: 0 attacker, 1 defender, 2 both. how: undefined, "time", "flee" or "yield"
 function finish(g,loser,how){const b=g.b;b.u=b.u.filter(u=>u.dmg<pow(g,u));const both=[g.w[b.a],g.w[b.d]];both.forEach((w,s)=>{const keep=b.u.filter(u=>u.s===s).map(u=>u.n);w.dead=w.c.includes("titan")&&(!keep.includes("titan")||loser===s||loser===2);w.c=keep});
 if(loser===2){both.forEach(w=>w.c=[]);g.log.unshift(["draw"])}else{const L=both[loser],W=both[1-loser],pts=how==="time"?0:how==="flee"?Math.floor(b.start[1]/2):b.start[loser],old=g.s[W.o];L.c=[];g.s[W.o]+=pts;let ang=0;for(let k=Math.floor(old/100);k<Math.floor(g.s[W.o]/100)&&W.c.length<cap(g);k++){W.c.push((k+1)%5?"angel":"archangel");ang++}
-if(loser===0&&!b.reinf&&!(how==="yield"&&b.first[0]))W.due=1;if(loser===1&&how!=="flee"&&b.sum!==2)W.sm=1;g.log.unshift(["win",g.n[W.o],pts,how||"",ang])}
+if(loser===0&&!b.reinf&&!(how==="yield"&&b.first[0]))W.due=1;if(loser===1&&how!=="flee"&&b.sum!==2)W.sm=1;g.log.unshift(["win",g.n[W.o],pts,how||"",ang,W.o])}
 const out=[...new Set(both.filter(x=>x.dead).map(x=>x.o))];if(out.length)g.win=out.length>1?2:1-out[0];both.forEach(x=>delete x.dead);g.w=g.w.filter(x=>x.c.length&&!out.includes(x.o));g.b=null;g.ph=engs(g).length?2:3}
 function advance(g){const b=g.b;if(b.phase==="move"){if(b.side===0&&b.sum===1)b.sum=3;if(b.first[b.side]){b.u.forEach(u=>{if(u.s===b.side&&!u.at&&u.rf)b.start[u.s]-=val(g,u.n,g.w[u.s?b.d:b.a].o);if(u.s===b.side&&u.s&&!u.at&&u.rf)b.reinf=0});b.u=b.u.filter(u=>u.s!==b.side||u.at);b.first[b.side]=0}b.phase="strike";b.striker=b.side;b.u.forEach(u=>u.done=0);const cold=b.u.filter(u=>u.at&&ground(b,u.at)==="drift"&&!native(u.n,"drift"));cold.forEach(u=>u.dmg++);if(cold.length)g.log.unshift(["cold",cold.map(u=>u.n)])}
 else if(b.striker===b.side)b.striker=1-b.side;
@@ -139,7 +139,7 @@ const val=(g,c,o)=>power(g,c,o)*C[c][1];
 // Angels that the attacker (warband `to`) may call from other warbands: one per turn
 const helpers=(g,to)=>g.sumd?[]:g.w.flatMap((x,i)=>i!==to&&x.o===g.p&&foeAt(g,x.h,x.o)<0?["archangel","angel"].filter(c=>x.c.includes(c)).map(c=>[i,c]):[]);
 const callers=g=>{const b=g.b;return b&&b.phase==="move"&&b.side===0&&b.sum===1&&b.u.filter(u=>u.s===0).length<cap(g)?helpers(g,b.a):[]};
-const takeFrom=(g,i,c)=>{g.w[i].c.splice(g.w[i].c.indexOf(c),1);g.sumd=1;g.log.unshift(["sum",g.n[g.p],c])};
+const takeFrom=(g,i,c)=>{g.w[i].c.splice(g.w[i].c.indexOf(c),1);g.sumd=1;g.log.unshift(["sum",g.n[g.p],c,g.p])};
 const canReinf=g=>{const b=g.b;return b.phase==="move"&&b.side===1&&b.round===Math.ceil(lastRound(g)/2)&&!b.reinf?reinf(g):[]};
 const canFlee=g=>{const b=g.b;return b.phase==="move"&&b.side===1&&b.round===1&&!b.u.some(u=>u.at)&&!b.u.some(u=>u.s===1&&LORD.includes(u.n))};
 // ---- actions: every change to a game goes through these
@@ -172,7 +172,7 @@ function splitBand(g,i,go){
   g.w.push({o:a.o,h:a.h,sym:free??g.w.length%SYM.length,c:a.c.filter((_,k)=>go.includes(k))});
   a.c=a.c.filter((_,k)=>!go.includes(k));
 }
-function rollDie(g,v){g.roll=v;g.ph=1;g.w.forEach(x=>delete x.due);g.log.unshift(["roll",g.n[g.p],v])}
+function rollDie(g,v){g.roll=v;g.ph=1;g.w.forEach(x=>delete x.due);g.log.unshift(["roll",g.n[g.p],v,g.p])}
 function moveBand(g,i,j){
   const path=paths(g,i)[j],a=g.w[i];
   const pre=POS[path[path.length-2]],dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
@@ -183,7 +183,7 @@ function moveBand(g,i,j){
 }
 // where a recruit may be taken now: [warband index, creatures]
 const recruiting=g=>g.b?[]:g.w.map((w,i)=>[i,w.o===g.p&&(g.ph===3?w.m&&!w.r:g.ph===0&&w.due)?recruits(w,LAND[w.h],cap(g)):[]]).filter(x=>x[1].length);
-function recruit(g,i,c){const w=g.w[i];w.c.push(c);w.r=1;delete w.due;g.log.unshift(["rec",g.n[g.p],c,LAND[w.h]])}
+function recruit(g,i,c){const w=g.w[i];w.c.push(c);w.r=1;delete w.due;g.log.unshift(["rec",g.n[g.p],c,LAND[w.h],g.p])}
 // angels a victorious warband may call after a battle: [warband, helper, creature]
 const calling=g=>g.b||g.ph<2?[]:g.w.flatMap((w,i)=>w.o===g.p&&w.sm&&w.c.length<cap(g)?helpers(g,i).map(([k,c])=>[i,k,c]):[]);
 function callAngel(g,i,k,c){g.w[i].c.push(c);delete g.w[i].sm;takeFrom(g,k,c);g.w=g.w.filter(x=>x.c.length)}
