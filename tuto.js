@@ -33,7 +33,7 @@ function practiceGame(name,hz){
   g.w.forEach((w,o)=>{w.h=place;w.c=[mine,its][o];w.from=any([0,1,2])});
   g.p=any([0,1]);g.ph=2;g.t=10;g.log=[];startBattle(g,g.p);settle(g);return g;
 }
-const ROLL=".actions .btn.main",GO=".actions .btn:not(.tool)",OK=".sheet footer .btn.main",landAt=j=>`[data-land="${j}"]`;
+const ROLL=".actions .btn.main",GO=".actions .btn:not(.tool)",OK=".sheet footer .btn.main",READ=".dock .scene .btn.main",landAt=j=>`[data-land="${j}"]`;
 const botTurn=(die,to,rec)=>[{auto:n=>rollDie(n,die)},{auto:n=>moveBand(n,1,to)},...(rec?[{auto:n=>recruit(n,1,rec)}]:[]),{auto:n=>endTurn(n)}];
 const TUTO=[
   // round 1: what is on the screen, then a first move
@@ -52,7 +52,7 @@ const TUTO=[
   {pop:1,at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("C’est tout pour ce premier tour.","That is all for this first round.")},
   ...botTurn(2,18),
   // round 2: latest actions, splitting, a tower
-  {at:OK,until:(g,u)=>!u.sheet,t:()=>tr("Le tour du bot","The bot’s turn"),x:()=>tr("Après chaque tour adverse, ce résumé dit ce qui s’est passé.","After each enemy turn, this summary says what happened.")},
+  {at:READ,until:(g,u)=>!u.sheet,t:()=>tr("Le tour du bot","The bot’s turn"),x:()=>tr("Après chaque tour adverse, ce résumé dit ce qui s’est passé.","After each enemy turn, this summary says what happened.")},
   {at:".guides .only",until:(g,u)=>!!u.sheet&&u.sheet.k==="log",t:()=>tr("Dernières actions","Latest actions"),x:()=>tr("Vous avez manqué quelque chose ? Touchez ce bouton.","Missed something? Tap this button.")},
   {at:".sheet .x",first:1,until:(g,u)=>!u.sheet,t:()=>tr("Tout est noté","It is all written down"),x:()=>tr("Les actions des deux joueurs, tour par tour, la plus récente en haut. Fermez la fenêtre.","The actions of both players, round by round, the most recent at the top. Close the window.")},
   {pop:1,at:ROLL,until:(g,u)=>!!u.parting,t:()=>tr("Compagnie pleine","Full warband"),x:()=>tr("× 2 veut dire que vous avez deux centaures. Avec 6 créatures, votre compagnie est pleine et ne peut plus recruter. Il faut la scinder : deux compagnies recrutent deux fois plus.","× 2 means that you have two centaurs. With 6 creatures your warband is full and cannot recruit any more. It has to be split: two warbands recruit twice as much.")},
@@ -65,7 +65,7 @@ const TUTO=[
   {pop:1,at:GO,until:g=>g.p===1,t:()=>tr("Terminez le tour","End your turn"),x:()=>tr("Au bot de jouer.","The bot plays next.")},
   ...botTurn(2,6),
   // round 3: a small battle, won by the player
-  {at:OK,until:(g,u)=>!u.sheet,t:()=>tr("Il s’approche","It is getting closer"),x:()=>tr("Le bot est maintenant à votre portée !","The bot is now within your reach!")},
+  {at:READ,until:(g,u)=>!u.sheet,t:()=>tr("Il s’approche","It is getting closer"),x:()=>tr("Le bot est maintenant à votre portée !","The bot is now within your reach!")},
   {pop:1,at:ROLL,die:2,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Il vous faut un 2 pour l’atteindre…","You need a 2 to reach it…")},
   {at:".crew .own button:nth-of-type(2)",until:(g,u)=>u.sel===2,t:()=>tr("Un 2 !","A 2!"),x:()=>tr("Choisissez la compagnie de la tour.","Choose the warband in the tower.")},
   {at:landAt(6),until:g=>g.w[2].h===6,t:()=>tr("Attaquez","Attack"),x:()=>tr("Arriver sur une case ennemie lance un combat. Vous êtes 4 contre 2 : touchez la compagnie du bot.","Landing on an enemy starts a battle. You are 4 against 2: tap the bot’s warband.")},
