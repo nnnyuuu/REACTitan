@@ -33,7 +33,7 @@ Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), mu
 - Titan counts above apply to `advanced`, which is for computers only. The other two must be phone friendly.
 - Splitting (`cfg.lax`): `beginner` and `medium` have no split on turn 1, then only a full warband must split (`mustSplit()`). `advanced` keeps the forced 4/4.
 - Entry side in battle (`from`) is one distinct side per neighbour, not checked against the printed board.
-- Towers: entered only with a first step (`arch`) from a neighbour, so with a 1, on every map, as on the original board. Teleports excepted.
+- Towers: entered only with a first step (`arch`) from a neighbour, so stopping there takes a 1, on every map, as on the original board. Teleports excepted. With 2 or more that first step may cross the tower and leave by one of its arrows, also as on the original board: keep it.
 - No reroll: the owner sees it as cheating.
 - Map size is configurable (26 or 96 lands), also d4 or d6, warband limit, opening truce. The truce of `medium` lasts two rounds and a half: the player who starts won two games out of three when they could also attack first.
 - Who starts is drawn at random in `fresh()`, for every game (online, bot, two bots, rematch). Only the tutorial and practice choose.
