@@ -10,12 +10,14 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 
 ## The game
 Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `tuto.js` (tutorial), `app.js` (screens). `style.css` for the look.
-- Modes (`MODES`): `beginner` (19 lands, 6 per warband, battles resolved automatically: `quick`), `medium` (19 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). In the first two, strikes back are automatic (`back`).
-- Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
-- Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0, no popups.
-- Tutorial (`tuto.js`): session type `tuto`, never saved. The real rules and screens with fixed dice (`TUTO_SEED` for the battle), a scripted bot, and `Coach`: a magenta frame and a bubble that block every other tap. A change to the maps, rules or button classes can break it: play it through again. It covers the game only, not the settings. Round 1: what is on the screen, the help buttons, a first move. Round 2: latest actions, splitting, entering a tower. Round 3: a small battle that the player wins, whatever they took in the tower.
-- A shared link ending in `tuto` makes it compulsory before the first game (`titan2Learn`), once per device (`titan2Learned`); it can always be skipped.
-- One popup sums up each turn of the bot or of the other player online (`titan2Quiet` turns it off in the settings). Never in a game between two bots, nor between strikes on the board.
+- Modes (`MODES`): `beginner` (27 lands, 6 per warband, battles on the board without obstacles, 5 rounds), `medium` (27 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). Battles are always played by hand, in every mode: never resolve them automatically. Strikes back come once all the attacks of a player are done, as in Titan; automatic or by hand (`cfg.back`), chosen for each new game.
+- Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It flees only hopeless battles: fleeing more often made it lose more games. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
+- Two bots (`g.bot.both`, a switch in the popup of the bot game): for the owner's tests. Both seats are played, every action is delayed, seen from seat 0. Same popups as any game, but nobody taps: the dice roll by themselves and the popups follow the closing time of the settings; no turn summary.
+- Tutorial (`tuto.js`): session type `tuto`, never saved. The real rules and screens with chosen dice (`tutoDice`: the player always wins the battle), a scripted bot (`tutoFoe` in battle), and `Coach`: a magenta frame and a bubble that block every other tap except the menu. `tutoPlace` keeps the bubble off its target and off the panel it talks about. Tall windows and the battle use a popup with OK first (`first`, `free`); in the battle the player then plays alone. A lost battle starts again. A change to the maps, rules or button classes can break it: play it through again. It covers the game only, not the settings. Round 1: what is on the screen, the help buttons, a first move. Round 2: latest actions, splitting, entering a tower. Round 3: a small battle that the player wins, whatever they took in the tower.
+- Practice (`practiceGame()`, session type `practice`, never saved): opened from the battle guide, only on the home page. One battle against the easy bot, two random warbands of about the same worth, without titans, obstacles optional.
+- A shared link ending in `tuto` makes it compulsory before the first game (`titan2Learn`), once per device (`titan2Learned`). No skip button in the bubbles (tapped by mistake): leaving is in the menu, with a confirmation.
+- One popup sums up each turn of the bot or of the other player online (always: the owner wants these windows, there is no setting to hide them). Battles are not summed up: they are followed scene by scene (`Scene`, queue `scenes`), one popup per roll of the dice and one per change of turn. On the map the same popup opens by itself when it is time to roll (`asking`), with a second button to split or see the map first; it waits when a warband must split or a recruit is due. `now` is the real game, `g` the one on the screen, late by the scenes still to show; `act()` and the bot wait for the queue to be empty. The player taps the dice to roll their own, those of the other side roll by themselves after a short pause; the wounds show after (`reveal`). Then the popup closes with OK or by itself: 10 seconds, changed in the settings (`titan2Pause`, 0 for OK only). The last field of a `hit` event holds the wounds of everyone, so that the other device can replay each strike online. The bot moves one creature per action (`moveUnit`).
+- On the battle board a creature shows numbers, not a bar: health on the left (left/full in red once hurt), skill on the right. Tapping any creature shows its card in the bottom panel (`look`). An enemy in reach carries only the number to roll ("4+"); the sentence below says it in full with the real dice (`aimText`). A success is a "coup réussi" in French, never a "touche" (confused with "touchez"). The selected one is larger with a green aura, the one looked at (or just moved by the other side) larger with a white aura: no gold frame, the color of its owner stays visible.
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent". Every creature is shown on its own there: no "×2" or "1|1" counters. In the bottom panel identical creatures are one card with "× 2".
 - After moving, a warband that gets no recruit is told why.
@@ -29,10 +31,13 @@ Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), mu
 - Entry side in battle (`from`) is one distinct side per neighbour, not checked against the printed board.
 - Towers: entered only with a first step (`arch`) from a neighbour, so with a 1, on every map, as on the original board. Teleports excepted.
 - No reroll: the owner sees it as cheating.
-- Map size is configurable (19, 37 or 96 lands), also d4 or d6, warband limit, opening truce.
-- Teleport triggers on the highest face of the chosen die. Tower range is 6 steps on the 96-land map, the map size on the small ones.
+- Map size is configurable (27 or 96 lands), also d4 or d6, warband limit, opening truce.
+- Teleport triggers on the highest face of the chosen die. Tower range is 6 steps on the 96-land map, 2 steps on the small one.
 - Not done: negotiated settlements, limited creature supply, choosing a higher strike number for carry-over. Angels won by points are added automatically.
-- Terrain effects are a new-game option (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`).
+- Terrain effects are chosen for each new game (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`). Each mode only sets the default.
+
+## Small map (`cfg.size` 2)
+`setWheels()`: wheels of six lands side by side, some with a tower as a hub, the others hollow. Outer lands turn one way, inner ones the other, spokes go both ways. Land indexes: 0 top tower, 1 bottom tower, 2 center, then four per wheel (spoke, two outer, inner). Whatever changes: no land may send a warband back where it came from, every land must have a move with every roll, and both halves must stay identical (fair).
 
 ## Original map (`cfg.size` 5)
 `setWorld()` was transcribed from a picture of the real board; every terrain was checked against its colours. Land indexes: 0-5 towers, 6-11 inner ring (1000-6000), 12-53 middle track (1-42), 54-95 outer track (101-142). Outer track turns clockwise, middle track counterclockwise. Signs repeat every 60 degrees. `mid()` and `outline()` draw it.
@@ -49,18 +54,20 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page
 One device or browser tab per player online, so nobody sees the other's warbands. An ongoing game opens directly. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
-The page has only: play a two-player game (online), play against a bot, tutorial, settings, continue when there is a game, and two small links: "Comment jouer" and "Partager le jeu" (a `#p=` link: pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
+The page has only: play a two-player game (online), play against a bot, tutorial, battle guide, then apart from them the settings, continue when there is a game, and a small link: "Partager le jeu" (a `#p=` link: pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
 
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Home, settings (language, pictures, turn popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide (the same window as "Comment jouer"), separator, give up. Every line has an icon. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
+Home, settings (language, pictures, closing time of the popups; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide, battle guide, separator, give up. Every line has an icon. Keep that order. In a battle the battle guide replaces the movement guide among the buttons. Three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
-- Map stays uncluttered: no creature count on warbands (tap one, even an enemy's, to see it), no highlighted arrows.
+- Map stays uncluttered: no creature count on warbands, no highlighted arrows. The column on its left (`.crew`) lists every warband in its player's color, with the count: yours, then the enemy's. Gold: can still move.
+- Lands in reach have an outline, the others are dimmed: green to move, red to attack, dashed purple to teleport. Green also on the battle board. Creature pictures are square: never put them in a circle.
+- Latest actions: the player of the device on the left, the other on the right (like the names at the top), with the emblem of the warband. Every line is full width (`Said`, used by all lists of actions), so that the backgrounds line up. Never more than this round and the one before (`lately()`), so that nobody can work out what a warband contains.
 - Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons (`Tool`) with a short name under them on phones, a tooltip on computers. Longer lists of actions go above, one per line.
 - Backgrounds are dark red/black, not brown.
 
