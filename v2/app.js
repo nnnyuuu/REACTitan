@@ -75,7 +75,7 @@ function App(){
   const gotKey=key=>{if(!key||key===packKey()||fetching.current===key)return;fetching.current=key;return fetchPack(key).then(usePack).finally(()=>{fetching.current=null})};
   const getPack=()=>{const m=PACKLINK.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname+location.search);const k=gotKey(m[1]);if(k)k.catch(()=>setSheet({k:"lost"}))};
   useEffect(()=>{usePack(null);localPack().then(p=>p||loadPack()).then(p=>p&&usePack(p));getPack()},[]);
-  useEffect(()=>{const fn=()=>{if(/#g=/.test(location.hash))return location.replace("../v1/"+location.hash);getPack();const l=fromHash();if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
+  useEffect(()=>{const fn=()=>{getPack();const l=fromHash();if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
 
   const live=session&&session.type==="live",seat=live?session.seat:0,over=g.win!==null;
   const me=actor(g),wait=over||me!==seat||(live&&!synced);
