@@ -3,9 +3,9 @@ Jeu de plateau pour deux joueurs, sur téléphone ou ordinateur. En français, a
 A two-player board game for phone or computer. In French, with English in the menu.
 
 ## Play online
-Menu ☰ > Jouer en ligne, choose who you are, then send the invite link once. Moves appear on both devices by themselves. Anyone with that link can see and play the game, so keep it private.
+Choose Nouvelle partie, keep "En ligne", then send the invite link once. Moves appear on both devices by themselves. Anyone with that link can see and play the game, so keep it private.
 
-Without a database, use "Copier le lien" after each turn instead.
+In a game started "Sur cet appareil", both players share one device. Without a database, "Copier le lien" after each turn still works.
 
 ## Set up the database (free Spark plan)
 1. On https://console.firebase.google.com create a project. Google Analytics is not needed.
@@ -16,10 +16,8 @@ Without a database, use "Copier le lien" after each turn instead.
 The address is public by design. The secret is the 40-character game code in the invite link: never commit it.
 
 ## Your own art
-Menu ☰ > Images turns pictures on or off. To replace one, put a square `dragon.png` (or `.jpg`) in `v2/art/`. It is used instead of the bundled `dragon.svg`. See `v2/art/README.txt` for the names.
+Menu ☰ > Images turns pictures on or off. To replace one, put a square `dragon.png` (or `.jpg`) in `v1/art/`. It is used instead of the bundled `dragon.svg`. See `v1/art/README.txt` for the names.
 
 ## Versions
-- `v1/`: simple battles without terrain effects.
-- `v2/`: battle boards with terrain effects (can be switched off when starting a game).
-
-Both keep a small map and an opening truce on purpose.
+- `v1/`: Simplified. Small map, opening truce, real battle boards. Terrain effects can be switched off when starting a game.
+- `v2/`: Original, in beta, not playable yet.
