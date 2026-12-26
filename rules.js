@@ -168,7 +168,7 @@ function splitOk(g,i,go){
 }
 function splitBand(g,i,go){
   const a=g.w[i],used=g.w.map(x=>x.sym),free=SYM.map((_,k)=>(a.sym+1+k)%SYM.length).find(k=>!used.includes(k));
-  delete a.raw;
+  delete a.raw;g.log.unshift(["split",g.n[g.p],LAND[a.h],a.c.length-go.length,go.length,g.p]);
   g.w.push({o:a.o,h:a.h,sym:free??g.w.length%SYM.length,c:a.c.filter((_,k)=>go.includes(k))});
   a.c=a.c.filter((_,k)=>!go.includes(k));
 }
@@ -176,6 +176,7 @@ function rollDie(g,v){g.roll=v;g.ph=1;g.w.forEach(x=>delete x.due);g.log.unshift
 function moveBand(g,i,j){
   const path=paths(g,i)[j],a=g.w[i];
   const pre=POS[path[path.length-2]],dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+  g.log.unshift(["move",g.n[g.p],LAND[a.h],LAND[j],path.tp?1:0,g.p]);
   a.h=j;a.m=1;a.from=path.tp?0:dirs.findIndex(d=>pre[0]+d[0]===POS[j][0]&&pre[1]+d[1]===POS[j][1])%3;
   if(path.tp)g.tp=1;
   if(!movable(g).length)endMove(g);
@@ -197,5 +198,5 @@ function fight(g,i){
   const win=g.log.find(e=>e[0]==="win"||e[0]==="draw");
   g.log=[["quick",names,owners,before,[[...A.c],[...D.c]],land,win],...keep];
 }
-const encode=g=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({...g,log:g.log.slice(0,Math.max(8,g.news||0))}))));
+const encode=g=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({...g,log:g.log.slice(0,Math.max(16,g.news||0))}))));
 function decode(s){const g=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));if(g.v!==VERSION)throw Error("other version");return g}
