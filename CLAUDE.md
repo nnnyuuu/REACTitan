@@ -69,7 +69,7 @@ No notifications: the owner found it too complicated. While waiting online, a bu
 - Lands in reach have an outline, the others are dimmed: green to move, red to attack, dashed purple to teleport. Green also on the battle board. Creature pictures are square: never put them in a circle.
 - Latest actions: the player of the device on the left, the other on the right (like the names at the top), with the emblem of the warband. Every line is full width (`Said`, used by all lists of actions), so that the backgrounds line up. Never more than this round and the one before (`lately()`), so that nobody can work out what a warband contains.
 - Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons (`Tool`) with a short name under them on phones, a tooltip on computers. Longer lists of actions go above, one per line.
-- Colors of the players: chosen for each new game (`cfg.col`, places in `PALETTE`, mauve and cyan by default, never the same twice). `setColors()` fills `COL`, and `DEEP` for the markers of the picture pack. Never write a player's color in a text, except in the tutorial (always the default ones).
+- Colors of the players: chosen for each new game (`cfg.col`, places in `PALETTE`, mauve and cyan by default, never the same twice). In the new-game window a square before each name opens the choices (`Player`). `setColors()` fills `COL`, and `DEEP` for the markers of the picture pack. Never write a player's color in a text, except in the tutorial (always the default ones).
 - Backgrounds are dark red/black, not brown.
 
 ## Conventions
