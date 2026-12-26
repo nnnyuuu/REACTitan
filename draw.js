@@ -9,7 +9,7 @@ const ICON={
   power:SYM[1],skill:"M7 2H14V12L21 16V20H7Z",lord:SYM[4],fly:"M1 4Q14 3 23 13L17 13 18 18 12 14 11 20 7 12Q3 9 1 4Z",shoot:"M4 1Q15 12 4 23L3 21Q10 12 3 3ZM0 11H17V7L23 12 17 17V13H0Z",magic:"M12 1L14.5 9.5 23 12 14.5 14.5 12 23 9.5 14.5 1 12 9.5 9.5Z",
   fight:"M3 2L13 12 11.5 13.5 2 4ZM21 2L22 4 8 18 9.5 19.5 8 21 5.8 18.8 3 21.5 1.5 20 4.2 17.2 2 15 3.5 13.5 5 15 19 1ZM14.5 13L19 17.5 20.5 16 22 17.5 19.8 19.7 22.5 22.4 21 24 18.3 21.2 16 23 14.5 21.5 16 20 12.5 16.5Z",
   skull:"M12 2C6 2 3 6 3 11C3 14 4.500 16 7 17V21H17V17C19.500 16 21 14 21 11C21 6 18 2 12 2ZM8.500 9A2 2 0 1 1 8.500 13A2 2 0 1 1 8.500 9ZM15.500 9A2 2 0 1 1 15.500 13A2 2 0 1 1 15.500 9Z",
-  undo:"M9 3L2 9 9 15V11H15A4 4 0 0 1 15 19H8V21.500H15A6.500 6.500 0 0 0 15 8.500H9Z",online:"M12 2A10 10 0 1 0 12 22 10 10 0 1 0 12 2ZM11 4.500V8H7.500Q8.800 5.200 11 4.500ZM13 4.500Q15.200 5.200 16.500 8H13ZM6.800 10H11V14H6.800Q6.400 12 6.800 10ZM13 10H17.200Q17.600 12 17.200 14H13ZM7.500 16H11V19.500Q8.800 18.800 7.500 16ZM13 16H16.500Q15.200 18.800 13 19.500Z",
+  online:"M12 2A10 10 0 1 0 12 22 10 10 0 1 0 12 2ZM11 4.500V8H7.500Q8.800 5.200 11 4.500ZM13 4.500Q15.200 5.200 16.500 8H13ZM6.800 10H11V14H6.800Q6.400 12 6.800 10ZM13 10H17.200Q17.600 12 17.200 14H13ZM7.500 16H11V19.500Q8.800 18.800 7.500 16ZM13 16H16.500Q15.200 18.800 13 19.500Z",
   bot:"M11 1H13V4H19V15H5V4H11ZM8 7V10H10.500V7ZM13.500 7V10H16V7ZM8 12V13.300H16V12ZM3 17H21V23H3Z",split:"M12 2L16 7H13.200V11L20 17V13H22V21H14V19H18L12 13.500 6 19H10V21H2V13H4V17L10.800 11V7H8Z",arrow:"M4 10.500H15V5L22 12 15 19V13.500H4Z"
 };
 const Icon=(k,title)=>h("svg",{key:k,viewBox:"0 0 24 24",className:"icon",role:title?"img":undefined,"aria-label":title,"aria-hidden":title?undefined:true},title&&h("title",null,title),h("path",{d:ICON[k],fill:"currentColor",fillRule:"evenodd"}));
@@ -32,8 +32,8 @@ function Tile({n,power,on,off,dead,hurt,click,tag,count}){
   const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
   return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)+(count>1?" × "+count:"")},inside):h("div",{className:cls},inside);
 }
-// the game's own markers when the pack is there: red beasts and blue instruments, cream on a deeper color
-const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:["#9a1c22","#1a7396"][w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
+// the game's own markers when the pack is there: beasts and instruments, cream on a deeper tone of the player's color
+const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:DEEP[w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
 const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
 
 const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
