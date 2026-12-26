@@ -63,7 +63,7 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
 .band{pointer-events:none}.band>rect{stroke:var(--ink);stroke-width:2}.band.ready>rect{stroke:var(--gold);stroke-width:2.5}.band.cur>rect{stroke:#fff;stroke-width:3.5}.foe circle{fill:var(--red);stroke:#fff}.foe path{fill:#fff}
 .hex>polygon{fill:#e4d8c0;stroke:#4a3530;stroke-width:1.4}.hex.go{cursor:pointer}.hex.go>polygon{fill:#a9ecb0;stroke:#1f8f43;stroke-width:3}.hex.aim,.hex.hot{cursor:pointer}.hex.hot>polygon{fill:#efb9ae}.hex.aim>polygon{fill:#e88d82;stroke:var(--red);stroke-width:3}
 .unit>rect:first-child{fill:var(--paper);stroke-width:3}.unit.ready>rect:first-child{fill:#fffdf4}.halo{fill:none;stroke:var(--gold);stroke-width:2;pointer-events:none}.halo.look{stroke:#6b5148;stroke-dasharray:4 3}.unit.dead{opacity:.35}.unit .life,.unit .skill{font-size:11px;font-weight:800;fill:var(--ink)}.unit .life{text-anchor:start}.unit .skill{text-anchor:end}.unit .hurt{fill:#c0201c}.nick{font-size:8px;fill:var(--ink)}
-.need rect{fill:var(--red);stroke:#fff}.need text{fill:#fff;font-size:11px;font-weight:700}
+.need rect{fill:var(--red);stroke:#fff}.need text{fill:#fff;font-size:12px;font-weight:700}
 
 /* sheets */
 .veil{position:fixed;inset:0;z-index:5;background:#08030470;display:flex;align-items:flex-end;justify-content:center}

@@ -80,5 +80,5 @@ function Field({g,sel,look,moves,aims,hot,ready,tap}){
         // like the cards: health on the left (left/full once hurt), skill on the right
         h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1]),
         (b.u[sel]===u||look===u)&&h("rect",{x:x-21,y:y-24,width:42,height:47,rx:8,className:"halo"+(b.u[sel]===u?"":" look")})),
-      aim&&h("g",{className:"need"},h("rect",{x:x-23,y:y-33,width:46,height:16,rx:8}),h("text",{x,y:y-21.5},o.dice+" × "+o.num+(o.num<6?"+":""))))}));
+      aim&&h("g",{className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":""))))}));
 }

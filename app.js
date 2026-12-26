@@ -32,9 +32,9 @@ function Happened({e,brief}){
   if(k==="battle")return h("div",{className:"event"},b&&Emblem({o:b[0],sym:b[1]},"a"),Icon("fight"),c&&Emblem({o:c[0],sym:c[1]},"d"),h("div",null,tr("Combat ! Terrain : ","Battle! Land: ")+nm(a)));
   if(k==="draw")return line("skull",tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
   if(k==="win")return line("lord",Who(a,r),h("b",null,tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
-  if(brief)return line("fight",Who(a,e[8])," · "+nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?"\u00a0touches":"\u00a0touche",hits===1?"\u00a0hit":"\u00a0hits")+(dead.length?tr(", hors combat\u00a0: ",", slain: ")+dead.map(nm).join(", "):""));
+  if(brief)return line("fight",Who(a,e[8])," · "+nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?"\u00a0coups":"\u00a0coup",hits===1?"\u00a0hit":"\u00a0hits")+(dead.length?tr(", hors combat\u00a0: ",", slain: ")+dead.map(nm).join(", "):""));
   const rest=e[11]&&!dead.includes(c)?" · "+nm(c)+tr(" : vie ",": health ")+e[10]+"/"+e[11]:"";
-  return h("div",{className:"event hit"},mark,h("span",{className:"mini"},Pic(b)),h("div",null,h("div",null,h("b",null,nm(b))," → "+nm(c)+" · "+tr("il faut ","needs ")+d+"+"),Hits(r,d),h("div",null,h("b",null,hits+tr(hits>1?"\u00a0touches":"\u00a0touche",hits===1?"\u00a0hit":"\u00a0hits")),rest,dead.length?" · "+tr("hors combat\u00a0: ","slain: ")+dead.map(nm).join(", "):"")));
+  return h("div",{className:"event hit"},mark,h("span",{className:"mini"},Pic(b)),h("div",null,h("div",null,h("b",null,nm(b))," → "+nm(c)+" · "+tr("il faut ","needs ")+d+"+"),Hits(r,d),h("div",null,h("b",null,hits+tr(hits>1?"\u00a0coups réussis":"\u00a0coup réussi",hits===1?"\u00a0hit":"\u00a0hits")),rest,dead.length?" · "+tr("hors combat\u00a0: ","slain: ")+dead.map(nm).join(", "):"")));
 }
 
 // one line of any list of actions, always full width: the player of this device on the left, the other on the right
@@ -62,8 +62,8 @@ const Fighting=()=>{
   return h("ol",{className:"how"},[
     [tr("Entrer sur le plateau","Entering the board"),tr("Le défenseur place ses créatures en premier, puis l’attaquant. Chacun entre par son côté. Une créature laissée dehors à son premier tour est perdue.","The defender places creatures first, then the attacker. Each enters from their own side. A creature left outside on its first turn is lost.")],
     [tr("Bouger","Moving"),tr("L’habileté donne le nombre de pas. Une créature au contact d’un ennemi ne peut plus bouger. Celles qui volent passent par-dessus les autres.","Skill is the number of steps. A creature touching an enemy cannot move. Flyers pass over the others.")],
-    [tr("Frapper","Striking"),tr("Une créature au contact lance autant de dés que sa force. À habileté égale, chaque 4 ou plus touche. Plus habile que l’ennemi, c’est plus facile ; moins habile, plus difficile.","A creature in contact rolls as many dice as its power. With equal skill, each 4 or more hits. More skill than the enemy makes it easier, less makes it harder."),[Duel("angel","ogre"),Duel("ogre","centaur")]],
-    [tr("La vie","Health"),tr("Sur le plateau, chaque créature montre sa vie à gauche et son habileté à droite. Touchez-la pour voir sa fiche. Elle tombe quand elle a reçu autant de touches que sa force. Les touches en trop peuvent passer à un autre ennemi au contact.","On the board each creature shows its health on the left and its skill on the right. Tap it to see its card. It falls after as many hits as its power. Extra hits can go to another enemy in contact.")],
+    [tr("Frapper","Striking"),tr("Une créature au contact lance autant de dés que sa force. À habileté égale, chaque 4 ou plus est un coup réussi. Plus habile que l’ennemi, c’est plus facile ; moins habile, plus difficile.","A creature in contact rolls as many dice as its power. With equal skill, each 4 or more hits. More skill than the enemy makes it easier, less makes it harder."),[Duel("angel","ogre"),Duel("ogre","centaur")]],
+    [tr("La vie","Health"),tr("Sur le plateau, chaque créature montre sa vie à gauche et son habileté à droite. Touchez-la pour voir sa fiche. Elle tombe quand elle a reçu autant de coups que sa force. Les coups en trop peuvent passer à un autre ennemi au contact.","On the board each creature shows its health on the left and its skill on the right. Tap it to see its card. It falls after as many hits as its power. Extra hits can go to another enemy in contact.")],
     [tr("La riposte","Striking back"),tr("Après vos attaques, chaque ennemi au contact riposte, même celui qui vient de tomber.","After your strikes, every enemy in contact strikes back, even one that just fell.")],
     [tr("Tirer","Shooting"),tr("Une créature qui tire peut viser un ennemi éloigné, avec la moitié de ses dés, si personne ne la touche. Titans et anges ne peuvent être visés que par un sorcier.","A shooter can aim at a distant enemy with half its dice, if nobody touches it. Only a warlock can target titans and angels.")],
     [tr("Finir","Ending"),tr("On gagne en éliminant toute la compagnie ennemie, ou son titan. L’attaquant perd si le combat dure trop : 5 manches en Débutant, 7 dans les autres modes.","You win by defeating the whole enemy warband, or its titan. The attacker loses if it takes too long: 5 rounds in Beginner, 7 in the other modes.")],
@@ -232,6 +232,14 @@ function App(){
     // any creature can be tapped to see its card
     setLook(i);if(canAct(u))pick(i);
   };
+  // the strike to come, with the real numbers of the chosen creature
+  const aimText=()=>{
+    const must=n=>n<6?n+tr(" ou plus"," or more"):"6",l=[...new Map(aims.map(t=>{const o=odds(g,su,t);return[t.n+o.dice+o.num,{...o,n:t.n}]})).values()];
+    if(!l.length)return tr("Touchez un ennemi en rouge.","Tap a red enemy.");
+    const same=l.every(o=>o.dice===l[0].dice);
+    if(same&&l.every(o=>o.num===l[0].num))return tr("Touchez un ennemi en rouge : ","Tap a red enemy: ")+nm(su.n)+tr(" lance "," rolls ")+l[0].dice+tr(" dés, chaque "," dice, each ")+must(l[0].num)+tr(" est un coup réussi."," is a hit.");
+    return tr("Touchez un ennemi en rouge. ","Tap a red enemy. ")+nm(su.n)+(same?tr(" lance "," rolls ")+l[0].dice+tr(" dés. Coup réussi\u00a0: "," dice. A hit is "):tr(" réussit un coup avec\u00a0: "," hits with: "))+l.map(o=>must(o.num)+tr(" contre "," against ")+nm(o.n)+(same?"":" ("+o.dice+tr(" dés)"," dice)"))).join(", ")+".";
+  };
   const outside=b?b.u.filter(u=>u.s===b.side&&!u.at).length:0;
   const doneMoving=()=>{const go=()=>{pick(null);setSheet(null);act(advance)};if(b.first[b.side]&&outside)setSheet({k:"ask",title:tr("Des créatures sont restées dehors","Some creatures are still outside"),text:outside+tr(" créature(s) n’ont pas rejoint le combat. Elles seront perdues."," creature(s) did not join the battle. They will be lost."),yes:tr("Finir quand même","Finish anyway"),go});else go()};
   const forMe=()=>act(n=>{const phase=n.b.phase,who=actor(n);if(phase==="move")return battleStep(n,1);let k;while(n.b&&(k=bestStrike(n))&&actor(n)===who)strike(n,k.u,k.t);advance(n)});
@@ -257,7 +265,7 @@ function App(){
     if(live&&synced)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
   }else if(b){
     title=b.phase==="move"?tr("Placez vos créatures","Place your creatures"):b.striker===b.side?tr("Attaquez","Strike"):tr("Ripostez","Strike back");
-    text=b.phase==="move"?outside?tr("Touchez une case verte pour faire entrer la créature choisie.","Tap a green hex to bring in the chosen creature."):tr("Touchez une case verte, ou terminez.","Tap a green hex, or finish."):tr("Touchez un ennemi en rouge. 6 × 4+ : 6 dés, chaque 4 ou plus touche.","Tap a red enemy. 6 × 4+: 6 dice, each 4 or more hits.");
+    text=b.phase==="move"?outside?tr("Touchez une case verte pour faire entrer la créature choisie.","Tap a green hex to bring in the chosen creature."):tr("Touchez une case verte, ou terminez.","Tap a green hex, or finish."):aimText();
     if(b.phase==="move"){
       canReinf(g).forEach(c=>lines.push(Btn(tr("Renfort : ","Reinforce: ")+nm(c),()=>act(n=>reinforce(n,c),true),"",h("span",{className:"mini"},Pic(c)))));
       callers(g).forEach(([k,c])=>lines.push(h("button",{key:"call"+k+c,className:"btn",onClick:()=>act(n=>callInBattle(n,k,c),true)},Emblem(g.w[k]),h("span",null,tr("Appeler : ","Summon: ")+nm(c)))));
