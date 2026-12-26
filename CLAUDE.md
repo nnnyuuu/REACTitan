@@ -46,7 +46,7 @@ Firebase Realtime Database over REST + EventSource, no SDK. One record at `games
 ## Home page
 One device or browser tab per player online, so nobody sees the other's warbands. An ongoing game opens directly. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
-The page has only: start a game (online), play against the bot, continue, and "Comment jouer". Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
+The page has only: start a game (online), play against the bot, continue, "Comment jouer" and "Partager le jeu" (a `#p=` link: home page and pictures, no online game). Player names are required. No "join" button: joining is opening the invite link. No link to pictures.
 
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
