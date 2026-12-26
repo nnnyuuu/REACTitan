@@ -2,13 +2,22 @@
 Two-player browser game (the owner and their dad), inspired by Titan. Goal: shorter and simpler, playable on phones. French by default, English switch. The owner tests by hand: run automated checks only, unless asked.
 
 ## Layout
-- `index.html`: redirects to `v1/`, keeping the invite code after `#`.
-- `v1/`: the current game, with three modes in the New Game popup (`MODES`). Real battle boards, terrain effects, look based on the owner's own copy of the game.
-- `v2/`: reserved for a possible next version, not built. For now it only redirects to `v1/` so invites sent before the move still work: keep that when building v2.
+- `index.html`: choice between the versions. Invites go straight to theirs: `#g=` is v1, `#j=` is v2.
+- `v1/`: the previous version, still playable, with three modes in the New Game popup (`MODES`). Real battle boards, terrain effects, look based on the owner's own copy of the game.
+- `v2/`: the current version, phone first (see "Version 2"). `#g=` invites opened there are sent to `v1/`: keep that.
 - `config.js`: `FIREBASE_URL` (public address), shared by all versions.
 - `database.rules.json`: rules pasted in the Firebase console. Keep in step with `put()`/`connect()`.
 - `v1/`: `index.html` (page and CSS), `game.js` (everything else), `art/`. React 18 UMD from cdnjs, no build step, no JSX (`h()` calls).
 - `art/<name>.svg`: bundled drawings. The owner may add `<name>.png` or `.jpg`, which win over the SVG. Never delete or overwrite those.
+
+## Version 2
+Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `app.js` (screens). `style.css` for the look. The rule sections below apply to it too, except where this one says otherwise.
+- Modes (`MODES`): `beginner` (19 lands, 6 per warband, battles resolved automatically: `quick`), `medium` (19 lands, 7 per warband, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). In the first two, strikes back are automatic (`back`).
+- Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
+- Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
+- Splitting happens in a popup with two groups, "Restent" and "Partent" (v1 too). Every creature is shown on its own: no "×2" or "1|1" counters.
+- After moving, a warband that gets no recruit is told why.
+- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on localhost. On a phone the owner imports the file once (menu, "Images du jeu") and it stays on the device.
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
@@ -35,11 +44,11 @@ Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), mus
 ## Sync
 Firebase Realtime Database over REST + EventSource, no SDK. One record at `games/<40 hex chars>` = `{r, s}`: revision and encoded game. Writes must be revision + 1, so a stale device cannot overwrite. The code lives only in the invite link and localStorage. NEVER put a code in the repo, logs or docs.
 
-## Home page
+## Home page (v1)
 Games are online only, one device or browser tab per player, so nobody sees the other's warbands. An ongoing game opens directly. Otherwise: New Game (popup with mode, names, options) and Join (paste a link). The invite link is needed once; a new game against the same opponent reuses it. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
 
 ## Menu
-Creature guide, recruiting guide, copy link, separator, home, give up, FR/EN as small text. Keep that order. Pictures are always on.
+Creature guide, recruiting guide (v2 adds how to play), copy link, separator, (v2: game pictures), home, give up, FR/EN as small text. Keep that order. Pictures are always on.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`tbtn`).
@@ -48,9 +57,9 @@ Creature guide, recruiting guide, copy link, separator, home, give up, FR/EN as 
 
 ## Conventions
 - All text through `tr(french, english)`, names through `FR`/`nm`.
-- Check with `node --check v1/game.js`.
+- Check with `node --check` on `v1/game.js` and `v2/*.js`.
 - Public repo: art must be original. Never commit photos, scans or crops of the published game.
-- Debug: open `v1/index.html?debug` to show all warbands and add "auto-resolve" in battles.
+- Debug (v1): open `v1/index.html?debug` to show all warbands and add "auto-resolve" in battles.
 
 ## Git workflow
 - Work locally: commit on the feature branch, but push and prepare a pull request only when the owner says so.
