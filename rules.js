@@ -18,9 +18,10 @@ const SYM=["M12 2L21 5V12Q20 19 12 23Q4 19 3 12V5Z","M11 1H13L14.5 4V15H18V17.5H
 // hz: 0 no terrain effects, 1 all, 2 obstacles only. last: battle rounds. start: starting creatures.
 // lax: only a full warband has to split; otherwise Titan's forced split on turn 1.
 // back: strikes back are rolled automatically.
+// back (automatic strikes back) is chosen for each new game, not by mode
 const MODES={
-  beginner:{size:2,die:6,truce:3,max:3,top:6,start:5,hz:0,last:5,lax:1,back:1},
-  medium:{size:2,die:6,truce:2,max:4,top:7,start:6,hz:2,last:7,lax:1,back:1},
+  beginner:{size:2,die:6,truce:3,max:3,top:6,start:5,hz:0,last:5,lax:1},
+  medium:{size:2,die:6,truce:2,max:4,top:7,start:6,hz:2,last:7,lax:1},
   advanced:{size:5,die:6,truce:3,max:12,top:7,start:8,hz:1,last:7,lax:0,back:0}
 };
 const cap=g=>g.cfg.top||7,lastRound=g=>g.cfg.last||7;

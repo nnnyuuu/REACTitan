@@ -54,25 +54,26 @@ function hitScenes(from,to,ev){
     return{id:++sceneNo,k:"hit",g:before,after:g,e,back:!!from.b&&g.w[from.b.side?from.b.d:from.b.a].o!==e[8]};
   });
 }
-// a roll waits for a tap on the dice; then the window closes with OK, or by itself after `pause` seconds (0: never)
+// the player taps the dice to roll their own; those of the other side roll by themselves after a short pause; then the window closes with OK, or by itself after `pause` seconds (0: never)
 const Blank=i=>h("svg",{key:i,viewBox:"0 0 30 30",className:"die","aria-hidden":true},h("rect",{x:1,y:1,width:28,height:28,rx:6}),h("text",{x:15,y:21.5,textAnchor:"middle"},"?"));
 function Scene({s,seat,ok,pause,reveal}){
-  const g=s.g,b=g.b,hit=s.k==="hit",btn=useRef(null),[phase,setPhase]=useState(hit?0:2),[,spin]=useState(0);// 0 to roll, 1 rolling, 2 result
+  const g=s.g,b=g.b,hit=s.k==="hit",own=hit&&s.e[8]===seat,btn=useRef(null),[phase,setPhase]=useState(hit?0:2),[,spin]=useState(0);// 0 to roll, 1 rolling, 2 result
   useEffect(()=>{btn.current&&btn.current.focus({preventScroll:true})},[]);
   useEffect(()=>{
+    if(phase===0&&!own){const t=setTimeout(()=>setPhase(1),1100);return()=>clearTimeout(t)}
     if(phase===1){const i=setInterval(()=>spin(x=>x+1),90),t=setTimeout(()=>{reveal();setPhase(2)},900);return()=>{clearInterval(i);clearTimeout(t)}}
     if(phase===2&&pause){const t=setTimeout(ok,pause*1000);return()=>clearTimeout(t)}
   },[phase]);
   const go=()=>phase===0?setPhase(1):phase===2?ok():undefined;
-  const box=(o,label,...x)=>h("div",{className:"veil mid",onClick:phase===2?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1,onClick:go},phase===2?"OK":tr("Lancer les dés","Roll the dice")),phase===2&&pause>0&&h("i",{className:"timer",style:{animationDuration:pause+"s"}})));
+  const box=(o,label,...x)=>h("div",{className:"veil mid",onClick:phase===2?ok:undefined},h("div",{className:"scene "+s.k,role:"dialog","aria-modal":true,"aria-label":label,style:{"--who":COL[o]},onClick:e=>e.stopPropagation()},...x,h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},phase===2||!own?"OK":tr("Lancer les dés","Roll the dice")),phase===2&&pause>0&&h("i",{className:"timer",style:{animationDuration:pause+"s"}})));
   if(hit){
     const[,name,a,t,need,rolls,hits,dead,o,sym,left,full]=s.e,title=s.back?tr("Riposte","Strikes back"):tr("Attaque","Attack");
     const card=(n,who)=>h("div",{className:"fighter",style:{"--who":COL[who]}},h("span",{className:"mini"},Pic(n)),h("b",null,nm(n)));
     return box(o,title,h("h2",null,Emblem({o,sym}),h("span",null,title,h("small",null,Who(o===seat?tr("Vous","You"):name,o)))),
       h("div",{className:"versus"},card(a,o),Icon("fight"),card(t,1-o)),
       h("p",{className:"soft"},rolls.length+tr(" dés. Chaque "," dice. Each ")+(need<6?need+tr(" ou plus"," or more"):"6")+tr(" est un coup réussi."," is a hit.")),
-      phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
-      phase<2?h("p",{className:"outcome soft"},phase?"…":tr("Touchez les dés pour les lancer.","Tap the dice to roll them.")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(dead.length>1?" : hors combat":" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full)));
+      phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
+      phase<2?h("p",{className:"outcome soft"},phase?"…":own?tr("Touchez les dés pour les lancer.","Tap the dice to roll them."):name+tr(" lance les dés…"," rolls the dice…")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(dead.length>1?" : hors combat":" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full)));
   }
   const o=actor(g),me=o===seat,side=b&&(b.phase==="move"?b.side:b.striker),w=b&&g.w[side?b.d:b.a],back=b&&b.phase==="strike"&&b.striker!==b.side;
   return box(o,g.n[o],h("small",null,b?tr("Combat, manche ","Battle, round ")+b.round+tr(" sur "," of ")+lastRound(g):tr("Tour ","Round ")+(Math.floor(g.t/2)+1)),
@@ -135,7 +136,7 @@ function App(){
   const[now,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||(session&&session.type==="tuto"&&tutoGame(store("titan2Name")||tr("Joueur","Player")))||fresh(MODES.beginner,["",""]));
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
-  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true})),[pop,setPop]=useState(()=>store("titan2Quiet")?0:1),[step,setStep]=useState(0),[look,setLook]=useState(null);
+  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true,back:1})),[pop,setPop]=useState(()=>store("titan2Quiet")?0:1),[step,setStep]=useState(0),[look,setLook]=useState(null);
   const[scenes,setScenes]=useState([]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),last=useRef(null);last.current=now;
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
   const wire=useRef(null),past=useRef([]),big=useRef(false),explain=useRef(1),before=useRef(null),hist=useRef([]);explain.current=pop;
@@ -361,10 +362,11 @@ function App(){
   const modes=["beginner","medium","advanced"].filter(k=>k!=="advanced"||wide());
   const sheetView=()=>{
     const k=sheet.k;
-    if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,lack=!auto&&(!f.a.trim()||(!solo&&!f.b.trim()));return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>lack?setF({...f,bad:true}):solo?playBot(f.level,MODES[f.mode]):playLive(MODES[f.mode]),"main")},
+    if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,lack=!auto&&(!f.a.trim()||(!solo&&!f.b.trim()));return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>lack?setF({...f,bad:true}):solo?playBot(f.level,{...MODES[f.mode],back:auto||f.back?1:0}):playLive({...MODES[f.mode],back:f.back?1:0}),"main")},
       h("div",{className:"modes",role:"group"},modes.map(m=>h("button",{key:m,className:m===f.mode?"on":"","aria-pressed":m===f.mode,onClick:()=>setF({...f,mode:m})},h("b",null,modeName(m)),h("span",null,modeText(m))))),
       solo&&Seg(tr("Difficulté","Difficulty"),f.level,v=>setF({...f,level:v}),[[0,tr("Facile","Easy")],[1,tr("Difficile","Hard")]]),
       solo&&Switch(tr("Deux bots s’affrontent","Two bots play each other"),f.duel,()=>setF({...f,duel:!f.duel})),
+      !auto&&[Seg(tr("Ripostes","Strikes back"),f.back?1:0,v=>setF({...f,back:v}),[[1,tr("Automatiques","Automatic")],[0,tr("À la main","By hand")]]),h("p",{key:"backs",className:"soft"},f.back?tr("Le jeu choisit la meilleure cible pour chaque riposte.","The game picks the best target for each strike back."):tr("Après l’attaque, chaque joueur choisit qui ses créatures frappent en retour.","After an attack, each player chooses whom their creatures strike back."))],
       auto?h("p",{className:"soft"},tr("Vous regardez la partie du côté du Bot 1. Ouvrez le menu pour faire une pause.","You watch the game from Bot 1’s side. Open the menu to pause.")):h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})})),
       !solo&&h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})})),f.bad&&lack&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")))}
     if(k==="invite")return h(Sheet,{title:tr("Invitez votre adversaire","Invite your opponent"),close:shut,foot:Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),copy,"main","online")},h("p",null,tr("Envoyez ce lien une seule fois. Ensuite, chaque tour arrive tout seul sur les deux appareils.","Send this link once. After that every turn shows up by itself on both devices.")),h("p",{className:"soft"},tr("Gardez-le privé : il donne accès à la partie.","Keep it private: it gives access to the game.")),g.pk?h("p",{className:"soft"},tr("Ce lien apporte aussi les images sur l’autre appareil.","This link also brings the pictures to the other device.")):LOCAL&&pics.current&&h("p",{className:"bad"},tr("Les images n’ont pas pu être envoyées : l’autre appareil verra les dessins.","The pictures could not be sent: the other device will show the drawings.")),copied&&h("textarea",{readOnly:true,rows:3,value:copied,"aria-label":tr("Lien d’invitation","Invite link"),onFocus:e=>e.target.select()}));
