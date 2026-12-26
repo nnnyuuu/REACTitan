@@ -39,13 +39,12 @@ const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem"
 const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
 const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
-const best=(g,w,j)=>{const l=recruits(w,LAND[j],cap(g));return l.sort((a,b)=>val(g,b,w.o)-val(g,a,w.o))[0]};
 
 // the map. P: lands the selected warband can reach
-// spot: the land where the other side acts, {at,o}
-function World({g,P,cur,ready,tap,spot}){
+// spot: the land where the other side acts, {at,o}. aimed: the land tapped once, a second tap goes there
+function World({g,P,cur,ready,tap,spot,aimed}){
   const big=g.cfg.size===BIG,W=big?1060:464,H=big?950:490;
-  const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?tr("Aller en ","Go to ")+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  const keys=(j,f)=>({onClick:f,tabIndex:P[j]?0:undefined,role:P[j]?"button":undefined,"aria-label":P[j]?(j===aimed?tr("Aller en ","Go to "):tr("Voir ","Look at "))+nm(LAND[j]):undefined,onKeyDown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
   return h("svg",{viewBox:`${-W/2} ${-H/2} ${W} ${H}`,className:"world"+(Object.keys(P).length?" aiming":"")},
     h("defs",null,h("linearGradient",{id:"shade",x1:0,y1:0,x2:0,y2:1},h("stop",{offset:0,stopColor:"#fff",stopOpacity:.16}),h("stop",{offset:1,stopColor:"#000",stopOpacity:.24}))),
     POS.map((p,j)=>{const[x,y]=mid(p),k=LAND[j],here=g.w.some(w=>w.h===j);
@@ -56,11 +55,11 @@ function World({g,P,cur,ready,tap,spot}){
     g.w[cur]&&h("polygon",{key:"start"+g.w[cur].h,points:outline(POS[g.w[cur].h]),className:"start"}),
     spot&&h("polygon",{key:"spot"+spot.at,points:outline(POS[spot.at]),className:"spot",stroke:COL[spot.o]}),
     // green: move, red: attack, purple: teleport
-    Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")})),
+    Object.keys(P).map(j=>h("polygon",{key:"o"+j,points:outline(POS[j]),className:"goal"+(g.w.some(w=>w.h===+j)?" hit":P[j].tp?" jump":"")+(+j===aimed?" aimed":"")})),
     // the signs, above the outlines: the player counts the moves with them
     E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.7})`},Sign(t))}),
-    // what waits on each land in reach: a fight, or the best recruit
-    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("rect",{x:x-17,y:y-26,width:34,height:34,rx:7}),c?ART[c]?h("image",{href:ART[c],x:x-15,y:y-24,width:30,height:30}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.foot,transform:`translate(${x-10},${y-19}) scale(.83)`}),P[j].tp&&h("g",{className:"spark"},h("circle",{cx:x+16,cy:y-25,r:9}),h("path",{d:ICON.magic,transform:`translate(${x+9.4},${y-31.6}) scale(.55)`})))}),
+    // footprints on each land in reach, except where an enemy stands. The recruits are in the bottom panel, after a tap
+    Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]);return h("g",{key:"r"+j,className:"prize"+(+j===aimed?" aimed":"")},h("rect",{x:x-17,y:y-26,width:34,height:34,rx:7}),h("path",{d:ICON.foot,transform:`translate(${x-10},${y-19}) scale(.83)`}),P[j].tp&&h("g",{className:"spark"},h("circle",{cx:x+16,cy:y-25,r:9}),h("path",{d:ICON.magic,transform:`translate(${x+9.4},${y-31.6}) scale(.55)`})))}),
     g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p,m=marker(w);
       return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:m.bg}),h("path",{d:m.d,fill:m.fill,fillRule:"evenodd",transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
 }
