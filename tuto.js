@@ -97,10 +97,10 @@ function Coach({step,aside,go,end}){
   const popup=!step.at||(step.first&&!read),off=aside||step.auto||step.wait||(step.free&&read);
   useEffect(()=>{
     if(aside||(step.free&&read))return;
-    const el=()=>!popup&&step.at&&document.querySelector(step.at);let last="";
-    // shown only once the target stands still: windows slide in
+    const el=()=>!popup&&step.at&&document.querySelector(step.at);let last="",tries=0;
+    // shown only once the target stands still: windows slide in. An animation that never ends must not block the player
     const look=()=>{
-      const e=el(),win=e&&e.closest(".sheet");if(!e||(win&&win.getAnimations&&win.getAnimations().some(x=>x.playState!=="finished"))){last="";return setBox(null)}
+      const e=el(),win=e&&e.closest(".sheet");if(!e||(win&&tries++<15&&win.getAnimations&&win.getAnimations().some(x=>x.playState!=="finished"))){last="";return setBox(null)}
       const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,now=[r.left,r.top,r.width,r.height,W,H].map(Math.round)+"";
       if(now!==last){last=now;return setBox(null)}
       const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides"),menu=document.querySelector(".top"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
