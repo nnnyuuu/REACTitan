@@ -3,9 +3,7 @@ Jeu de plateau pour deux joueurs, sur téléphone ou ordinateur. En français, a
 A two-player board game for phone or computer. In French, with English in the menu.
 
 ## Play online
-Choose Nouvelle partie, keep "En ligne", then send the invite link once. Moves appear on both devices by themselves. Anyone with that link can see and play the game, so keep it private.
-
-In a game started "Sur cet appareil", both players share one device. Without a database, "Copier le lien" after each turn still works.
+Choose Nouvelle partie, then send the invite link once. Games are online only, one device or browser tab per player.
 
 ## Set up the database (free Spark plan)
 1. On https://console.firebase.google.com create a project. Google Analytics is not needed.
@@ -16,9 +14,9 @@ In a game started "Sur cet appareil", both players share one device. Without a d
 The address is public by design. The secret is the 40-character game code in the invite link: never commit it.
 
 ## Your own art
-Menu ☰ > Images turns pictures on or off. To replace one, put a square `dragon.png` (or `.jpg`) in `v1/art/`. It is used instead of the bundled `dragon.svg`. See `v1/art/README.txt` for the names.
+To replace a picture, put a square `dragon.png` (or `.jpg`) in `v1/art/`. It is used instead of the bundled `dragon.svg`. See `v1/art/README.txt` for the names.
 
 ## Modes
-- Simplifié: small map, d4, battles without terrain.
+- Simplifié: small map, battles without terrain.
 - Classique mobile: quick game, small map, smaller warbands, short battles.
-- Classique desktop: large map, full warbands, all terrain effects.
+- Classique (computer only): large map, full warbands, all terrain effects.

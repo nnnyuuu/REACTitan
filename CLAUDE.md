@@ -11,9 +11,12 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 - `art/<name>.svg`: bundled drawings. The owner may add `<name>.png` or `.jpg`, which win over the SVG. Never delete or overwrite those.
 
 ## Rules: what must match Titan
-Movement signs, one legion per land, forced split 4/4 on turn 1, must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
+Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
 ## Simplified on purpose, do not "fix"
-- Modes: `simple` (small map, d4, no terrain effects), `mobile` (small map, d6, 6 starting creatures split 3/3, warbands of 5, 5 battle rounds, obstacles only), `desktop` (large map, d6, warbands of 7, all terrain effects). Titan counts above apply to `desktop`. Each option can still be changed under "Advanced options".
+- Modes (`MODES`): `simple` (19 lands, no terrain effects, to learn), `mobile` (19 lands, 6 starting creatures, warbands of 5, 5 battle rounds, obstacles only), `desktop` ("Classique", 37 lands, warbands of 7, all terrain effects). All use a d6. Titan counts above apply to `desktop`.
+- `simple` and `mobile` must be phone friendly. `desktop` is for computers only: hidden from the popup on small screens, full-width layout (`.app.wide`).
+- Splitting (`cfg.lax`): `simple` and `mobile` have no split on turn 1, then only a full warband must split (`mustSplit()`). `desktop` keeps the forced 4/4.
+- The original map has 96 lands. Not built: the owner's photos are too small to read its signs.
 - No reroll: the owner sees it as cheating.
 - Small configurable map (19 or 37 lands), d4 or d6, warband limit, opening truce.
 - Teleport triggers on the highest face of the chosen die; its land range is the map size, not 6.
@@ -30,7 +33,10 @@ Movement signs, one legion per land, forced split 4/4 on turn 1, must move one w
 Firebase Realtime Database over REST + EventSource, no SDK. One record at `games/<40 hex chars>` = `{r, s}`: revision and encoded game. Writes must be revision + 1, so a stale device cannot overwrite. The code lives only in the invite link and localStorage. NEVER put a code in the repo, logs or docs.
 
 ## Home page
-An ongoing game opens directly. Otherwise: New Game (popup with version, online or same device, names, options) and Join (paste a link). Online games need the invite link once; a new game started while online reuses the same link.
+Games are online only, one device or browser tab per player, so nobody sees the other's warbands. An ongoing game opens directly. Otherwise: New Game (popup with mode, names, options) and Join (paste a link). The invite link is needed once; a new game against the same opponent reuses it. Each tab keeps its seat in sessionStorage, so two tabs can test a game.
+
+## Menu
+Creature guide, recruiting guide, copy link, separator, home, give up, FR/EN as small text. Keep that order. Pictures are always on.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`tbtn`).
@@ -41,7 +47,7 @@ An ongoing game opens directly. Otherwise: New Game (popup with version, online 
 - All text through `tr(french, english)`, names through `FR`/`nm`.
 - Check with `node --check v1/game.js`.
 - Public repo: art must be original. Never commit photos, scans or crops of the published game.
-- Menu > debug mode shows all warbands and adds "auto-resolve" in battles.
+- Debug: open `v1/index.html?debug` to show all warbands and add "auto-resolve" in battles.
 
 ## Git workflow
 - Work locally: commit on the feature branch, but push and prepare a pull request only when the owner says so.
