@@ -1,29 +1,3 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clash of Crowns</title>
-<style>*{box-sizing:border-box}body{margin:0 auto;padding:8px;max-width:980px;background:#102735;color:#eef6f8;font:15px system-ui,sans-serif}
-h1{font:700 20px Georgia,serif;margin:0;flex:1}h2{font-size:19px;margin:0 0 6px}h3{font-size:15px;margin:10px 0 6px}
-header{display:flex;gap:6px;align-items:center;margin-bottom:8px}.pill{border:2px solid;border-radius:20px;padding:2px 8px;font-size:13px}
-button{font:inherit;min-height:42px;padding:8px 14px;margin:3px;border:1px solid #6f93a5;border-radius:8px;background:#1c3b4e;color:#fff;cursor:pointer}
-.big{background:#ffd166;color:#102735;border:0;font-weight:700;font-size:17px;min-height:50px}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}aside{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
-.status{border-left:8px solid;background:#17384a;border-radius:8px;padding:10px}.status p{margin:6px 0}.status .big{display:block;width:100%;margin:6px 0}
-.steps{display:flex;gap:4px;padding:0;margin:0;list-style:none}.steps li{flex:1;text-align:center;padding:4px;border-radius:6px;background:#102735;color:#8fabb8}.steps .now{background:#fff;color:#102735;font-weight:700}.steps .past{color:#fff}
-.board{max-width:520px;margin:8px auto}svg{width:100%;display:block;touch-action:manipulation}polygon{stroke:#102735;stroke-width:3}polygon.go{stroke:#fff;stroke-width:7;cursor:pointer}
-svg text{text-anchor:middle;fill:#102735;pointer-events:none}.land{font-size:13px}.plus{font-size:13px;font-weight:700}.sym{font-size:19px}svg .num{font-size:11px;fill:#fff}svg .unit{font-size:10px;font-weight:700}
-.cards{display:flex;flex-wrap:wrap;gap:6px}.card{position:relative;width:104px;height:128px;margin:0;padding:4px;background:#f6f1e4;color:#33221a;border:3px solid transparent;display:flex;flex-direction:column;align-items:center}
-.card.on{border-color:#ffd166}.card b{text-transform:capitalize;margin-left:14px}.card img,.card i{width:60px;height:60px;object-fit:contain;font:700 40px/60px Georgia;text-transform:uppercase}.card small{font-size:10px}
-.qty{position:absolute;top:2px;left:4px;font-weight:700;font-size:13px}.atk,.mv{position:absolute;bottom:3px;font:700 22px Georgia}.atk{left:8px}.mv{right:8px}
-.tab.on{background:#fff;color:#102735}.up{border-left:6px solid;padding:5px 8px;margin:4px 0;background:#17384a;border-radius:4px}.up.ok{font-weight:700;background:#245a45}.hint{color:#a9c3cf;font-size:13px}
-ul{list-style:none;padding:0;margin:0}li{margin:6px 0}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}svg.ic{display:inline-block;width:22px;height:22px;vertical-align:middle;margin-right:8px}
-.veil{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:5}.veil.left{justify-content:flex-start}nav{background:#17384a;height:100%;width:240px;padding:12px}nav button{display:block;width:100%}
-.pop{background:#17384a;border-radius:10px;padding:14px;max-width:94vw;max-height:90vh;overflow:auto}label{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0}input,select,textarea{font:inherit;font-size:16px;padding:6px}textarea{width:100%}td,th{padding:4px 6px;border-bottom:1px solid #456;text-align:left;font-size:12px;text-transform:capitalize}
-.app.solo{display:block;max-width:640px;margin:auto}.round{font-weight:700;color:#ffd166;margin-bottom:6px}
-svg.die{display:inline-block;width:30px;height:30px;margin:2px;vertical-align:middle}svg.die.ok{outline:3px solid #3ddc84;border-radius:6px}svg.die.miss{opacity:.4}svg.big-die{width:54px;height:54px}
-.ev{background:#102735;border-radius:8px;padding:8px;margin:6px 0}.ev.win{background:#245a45}polygon.tg{stroke:#e11d2e;stroke-width:6;cursor:pointer}svg .need{fill:#fff;font-size:12px;font-weight:700}
-.chips{border-left:5px solid;padding-left:6px;margin:6px 0}.chips span{display:inline-block;background:#1c3b4e;border-radius:12px;padding:2px 8px;margin:2px;font-size:13px}.pop{width:380px}
-.net{font-size:13px;color:#8fd6a5;margin:0 0 6px}.net.off{color:#ffd166}.net.deny,.net.gone{color:#ff9a94}
-@media(prefers-reduced-motion:no-preference){.pop svg.die{animation:pop .35s}@keyframes pop{from{transform:rotate(-120deg) scale(.3)}}}
-@media(max-width:720px){.app{display:block}aside{position:static;max-height:none}h1{font-size:16px}}</style></head><body><div id="root">Chargement…</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-<script src="config.js"></script>
-<script src="game.js"></script></body></html>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REACTitan</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:20px;background:#1b1613;color:#f3e2b8;font:17px Georgia,serif;text-align:center}a{display:block;padding:18px 28px;border:2px solid #b98a3c;border-radius:10px;background:#3a1512;color:#ffe9b8;text-decoration:none;font-size:20px}small{display:block;font-size:14px;color:#e0c48c;margin-top:4px}</style></head>
+<body><h1>REACTitan</h1><a href="v2/">Version 2<small>Plateaux de bataille et style Titan</small></a><a href="v1/">Version 1<small>Version simple</small></a></body></html>

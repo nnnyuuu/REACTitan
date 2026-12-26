@@ -1,4 +1,4 @@
-# Clash of Crowns
+# REACTitan
 Jeu de plateau pour deux joueurs, sur téléphone ou ordinateur. En français, avec l'anglais dans le menu.
 A two-player board game for phone or computer. In French, with English in the menu.
 
@@ -16,7 +16,10 @@ Without a database, use "Copier le lien" after each turn instead.
 The address is public by design. The secret is the 40-character game code in the invite link: never commit it.
 
 ## Your own art
-Pictures are off by default: menu ☰ > Images. To replace one, put a square `dragon.png` (or `.jpg`) in `art/`. It is used instead of the bundled `dragon.svg`. See `art/README.txt` for the names.
+Menu ☰ > Images turns pictures on or off. To replace one, put a square `dragon.png` (or `.jpg`) in `v2/art/`. It is used instead of the bundled `dragon.svg`. See `v2/art/README.txt` for the names.
 
-## Simplified on purpose
-Small map, opening truce, and no terrain bonuses or penalties in battle.
+## Versions
+- `v1/`: simple battles without terrain effects.
+- `v2/`: battle boards with terrain effects (can be switched off when starting a game).
+
+Both keep a small map and an opening truce on purpose.
