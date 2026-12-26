@@ -3,8 +3,8 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 
 ## Layout
 - `index.html`: redirects to `v1/`, keeping the invite code after `#`.
-- `v1/`: the current game, called "Simplified" in the New Game popup. Real battle boards, terrain effects, look based on the owner's own copy of the game.
-- `v2/`: reserved for "Original", the next version (beta, not built yet, disabled in the popup). For now it only redirects to `v1/` so invites sent before the move still work: keep that when building v2.
+- `v1/`: the current game, with three modes in the New Game popup (`MODES`). Real battle boards, terrain effects, look based on the owner's own copy of the game.
+- `v2/`: reserved for a possible next version, not built. For now it only redirects to `v1/` so invites sent before the move still work: keep that when building v2.
 - `config.js`: `FIREBASE_URL` (public address), shared by all versions.
 - `database.rules.json`: rules pasted in the Firebase console. Keep in step with `put()`/`connect()`.
 - `v1/`: `index.html` (page and CSS), `game.js` (everything else), `art/`. React 18 UMD from cdnjs, no build step, no JSX (`h()` calls).
@@ -13,22 +13,29 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1, must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
 ## Simplified on purpose, do not "fix"
+- Modes: `simple` (small map, d4, no terrain effects), `mobile` (small map, d6, 6 starting creatures split 3/3, warbands of 5, 5 battle rounds, obstacles only), `desktop` (large map, d6, warbands of 7, all terrain effects). Titan counts above apply to `desktop`. Each option can still be changed under "Advanced options".
+- No reroll: the owner sees it as cheating.
 - Small configurable map (19 or 37 lands), d4 or d6, warband limit, opening truce.
 - Teleport triggers on the highest face of the chosen die; its land range is the map size, not 6.
 - Not done: negotiated settlements, limited creature supply, choosing a higher strike number for carry-over. Angels won by points are added automatically.
-- Terrain effects are a new-game option (`cfg.hz`), on by default.
+- Terrain effects are a new-game option (`cfg.hz`): 0 none, 1 all, 2 obstacles only (`shown()`).
 
 ## Battle boards
 27 flat-top hexes, columns A-F, numbered from the top (`spot("C2")`). `BOARDS` was transcribed from photos of the real boards. Marks on a hex side belong to the higher hex. `odds()` returns the number to roll and dice for any strike. Shots may cross a marked side only if the shooter or target stands on its top; shading (elevation) is not modelled.
 
 ## State
-`g`: `p` active player, `ph` phase (0 split/roll, 1 move, 2 fight, 3 recruit), `t` turn, `w` warbands (`o` owner, `h` land index, `c` creatures, `m` moved, `from` approach side, `r` recruited, `due` defender may recruit later, `sm` may summon), `b` battle or null. Every change goes through `act()`. If the shape changes, bump `v` in `fresh()` and `read()`, and the storage key. Versions share a domain, so v2 must use its own storage keys. `idle` marks the placeholder game behind the home page; it is never saved.
+`g`: `p` active player, `ph` phase (0 split/roll, 1 move, 2 fight, 3 recruit), `t` turn, `w` warbands (`o` owner, `h` land index, `c` creatures, `m` moved, `from` approach side, `r` recruited, `due` defender may recruit later, `sm` may summon, `raw` starting warband not split yet), `b` battle or null. Every change goes through `act()`. If the shape changes, bump `v` in `fresh()` and `read()`, and the storage key. Versions share a domain, so v2 must use its own storage keys. `idle` marks the placeholder game behind the home page; it is never saved.
 
 ## Sync
 Firebase Realtime Database over REST + EventSource, no SDK. One record at `games/<40 hex chars>` = `{r, s}`: revision and encoded game. Writes must be revision + 1, so a stale device cannot overwrite. The code lives only in the invite link and localStorage. NEVER put a code in the repo, logs or docs.
 
 ## Home page
 An ongoing game opens directly. Otherwise: New Game (popup with version, online or same device, names, options) and Join (paste a link). Online games need the invite link once; a new game started while online reuses the same link.
+
+## Look
+- French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`tbtn`).
+- Map stays uncluttered: no creature count on warbands (tap one, even an enemy's, to see it), no highlighted arrows.
+- Backgrounds are dark red/black, not brown. Text panels are black on white.
 
 ## Conventions
 - All text through `tr(french, english)`, names through `FR`/`nm`.
@@ -37,6 +44,7 @@ An ongoing game opens directly. Otherwise: New Game (popup with version, online 
 - Menu > debug mode shows all warbands and adds "auto-resolve" in battles.
 
 ## Git workflow
+- Work locally: commit on the feature branch, but push and prepare a pull request only when the owner says so.
 - Never commit on or push to `main`: it is protected on GitHub. GitHub Pages publishes from it.
 - Start from an up-to-date `main`, create `feature/<short-name>`, commit there. The owner opens and merges the pull request; never merge it for them.
 - Commits use the repo-local placeholder author, so the owner's name and email stay private.

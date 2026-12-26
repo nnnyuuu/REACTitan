@@ -18,6 +18,7 @@ The address is public by design. The secret is the 40-character game code in the
 ## Your own art
 Menu ☰ > Images turns pictures on or off. To replace one, put a square `dragon.png` (or `.jpg`) in `v1/art/`. It is used instead of the bundled `dragon.svg`. See `v1/art/README.txt` for the names.
 
-## Versions
-- `v1/`: Simplified. Small map, opening truce, real battle boards. Terrain effects can be switched off when starting a game.
-- `v2/`: Original, in beta, not playable yet.
+## Modes
+- Simplifié: small map, d4, battles without terrain.
+- Classique mobile: quick game, small map, smaller warbands, short battles.
+- Classique desktop: large map, full warbands, all terrain effects.
