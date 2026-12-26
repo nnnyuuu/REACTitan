@@ -74,7 +74,7 @@ No notifications: the owner found it too complicated. While waiting online, a bu
 
 ## Conventions
 - All text through `tr(french, english)`, names through `FR`/`nm`.
-- Check with `node --check` on every `.js` file.
+- Check with `node --check` on every `.js` file. It does not see a name of `App` that hides a global one: a local `put` once broke the creation of online games. Check that new names in `app.js` are not used in the other files.
 - Public repo: art must be original. Never commit photos, scans or crops of the published game.
 
 ## Git workflow
