@@ -3,7 +3,7 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 
 ## Layout
 - `index.html`: choice between the versions. Invites go straight to theirs: `#g=` is v1, `#j=` is v2.
-- `v1/`: the previous version, still playable, with three modes in the New Game popup (`MODES`). Real battle boards, terrain effects, look based on the owner's own copy of the game.
+- `v1/`: the previous version, still playable and linking to v2 (home page and New Game popup), with three modes in the New Game popup (`MODES`). Real battle boards, terrain effects, look based on the owner's own copy of the game.
 - `v2/`: the current version, phone first (see "Version 2"). `#g=` invites opened there are sent to `v1/`: keep that.
 - `config.js`: `FIREBASE_URL` (public address), shared by all versions.
 - `database.rules.json`: rules pasted in the Firebase console. Keep in step with `put()`/`connect()`.
