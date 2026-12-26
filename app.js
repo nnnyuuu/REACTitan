@@ -2,8 +2,8 @@
 const tally=l=>Object.entries(l.reduce((m,c)=>(m[c]=(m[c]||0)+1,m),{}));
 const wide=()=>!globalThis.matchMedia||matchMedia("(min-width:900px)").matches;
 const Btn=(label,onClick,cls,icon)=>h("button",{key:label,className:"btn "+(cls||""),onClick},icon&&(typeof icon==="string"?Icon(icon):icon),h("span",null,label));
-// secondary actions: an icon with its name as a tooltip, so that the bottom row always stays on one line
-const Tool=(label,onClick,icon)=>h("button",{key:label,className:"btn tool",title:label,"aria-label":label,onClick},Icon(icon));
+// secondary actions: an icon with a short name under it on phones and a tooltip elsewhere, so that the bottom row always stays on one line
+const Tool=(label,onClick,icon,short)=>h("button",{key:label,className:"btn tool",title:label,"aria-label":label,onClick},Icon(icon),h("small",{"aria-hidden":true},short||label));
 const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h("span",null,label),h("div",{className:"seg",role:"group","aria-label":label},options.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t))));
 
 // ---- what happened
@@ -44,6 +44,8 @@ function Creature({n}){
     origin(n)&&h("p",null,origin(n)),where(n).map(([k,t])=>h("p",{key:k,className:"from"},h("i",{style:{background:T[k][0]}}),h("b",null,nm(k))," : "+t)));
 }
 const Moving=()=>h("ol",{className:"how"},
+  h("li",null,h("b",null,tr("Le but","The goal")),h("p",null,tr("Éliminez le titan adverse, et protégez le vôtre.","Defeat the enemy titan, and protect yours."))),
+  h("li",null,h("b",null,tr("Votre tour","Your turn")),h("p",null,tr("1. Scindez une compagnie si vous voulez, puis lancez le dé.\n2. Bougez au moins une compagnie.\n3. Combattez si vous arrivez sur un ennemi.\n4. Recrutez une créature par compagnie qui a bougé.","1. Split a warband if you like, then roll the die.\n2. Move at least one warband.\n3. Fight if you land on an enemy.\n4. Recruit one creature for each warband that moved."))),
   h("li",null,h("b",null,tr("Les signes entre les cases","The signs between lands")),[["triple",tr("À suivre si vous êtes en chemin","Must follow if already moving")],["arrow",tr("Au départ ou en chemin","Start or continue here")],["arch",tr("Au départ seulement","Only as your first step")],["block",tr("Sortie obligatoire si vous partez de cette case","Must exit this way if you start here")]].map(([t,x])=>h("p",{key:t,className:"sign-key"},h("svg",{viewBox:"-16 -16 32 32","aria-hidden":true},Sign(t)),x))),
   [
   [tr("Sur la carte","On the map"),tr("Chaque compagnie avance exactement du nombre du dé, sans demi-tour. Elle s’arrête dès qu’elle rencontre un ennemi, et l’attaque. Touchez une case brillante. Au moins une compagnie doit bouger.","Each warband moves exactly the number rolled, without turning back. It stops as soon as it meets an enemy, and attacks. Tap a glowing land. At least one warband has to move.")],
@@ -110,7 +112,7 @@ function App(){
     n.acc=(g.acc||0)+add;if(turn||n.win!==null){n.news=Math.min(30,n.acc);n.acc=0}
     n.log=n.log.slice(0,30);
     past.current=keep&&!turn?[...past.current,g]:[];
-    set(n);setParting(null);if(turn)pick(null);
+    set(n);setParting(null);if(turn){pick(null);setCopied("")}
     if(live&&wire.current)wire.current.push(n);
     show(ev);
     big.current=ev.some(e=>["quick","win","draw"].includes(e[0]));
@@ -137,6 +139,8 @@ function App(){
   };
   const again=()=>{const x=fresh(g.cfg,g.n,g.bot?{bot:g.bot}:g.pk?{pk:g.pk}:{});clear();set(x);setSheet(null);if(live)wire.current.push(x);show(x.log)};
   const copy=()=>{const u=inviteLink(session.code,1-session.seat);setCopied(u);if(navigator.share&&!wide())navigator.share({title:"REACTitan",url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(u).catch(()=>{})};
+  // the player sends this message by hand: there are no notifications
+  const tell=()=>{const text=tr("À toi de jouer !","Your turn to play!"),url=inviteLink(session.code,1-session.seat);if(navigator.share&&!wide())navigator.share({text,url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(text+" "+url).then(()=>setCopied("told"),()=>{})};
   const resume=type=>{if(type==="bot"){const x=savedBot();if(!x)return;clear();store("titan2Last","bot");setSession({type});set(x)}else{const l=savedLive();if(!(live&&session.code===l.code)){clear();setSession({...l,type:"live"})}keepLive(l)}setHome(false)};
 
   // ---- map
@@ -185,7 +189,8 @@ function App(){
   }else if(wait){
     title=live&&!synced?tr("Connexion…","Connecting…"):bot?g.n[me]+tr(" joue…"," is playing…"):tr("Au tour de ","Waiting for ")+g.n[me];
     if(live&&synced&&g.t<2&&seat===0)main=[Btn(tr("Envoyer l’invitation","Send the invite"),()=>{setCopied("");setSheet({k:"invite"})},"main","online")];
-    else if(live)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
+    else if(live&&synced&&net==="ok")main=[Btn(copied==="told"?tr("Message copié","Message copied"):tr("Prévenir mon adversaire","Tell my opponent"),tell,"","online")];
+    if(live&&synced)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
   }else if(b){
     title=b.phase==="move"?tr("Placez vos créatures","Place your creatures"):b.striker===b.side?tr("Attaquez","Strike"):tr("Ripostez","Strike back");
     text=b.phase==="move"?outside?tr("Touchez une case blanche pour faire entrer la créature choisie.","Tap a white hex to bring in the chosen creature."):tr("Touchez une case blanche, ou terminez.","Tap a white hex, or finish."):tr("Touchez un ennemi en rouge. 6 × 4+ : 6 dés, chaque 4 ou plus touche.","Tap a red enemy. 6 × 4+: 6 dice, each 4 or more hits.");
@@ -194,7 +199,7 @@ function App(){
       callers(g).forEach(([k,c])=>lines.push(h("button",{key:"call"+k+c,className:"btn",onClick:()=>act(n=>callInBattle(n,k,c),true)},Emblem(g.w[k]),h("span",null,tr("Appeler : ","Summon: ")+nm(c)))));
       main.push(Btn(tr("Terminer le déplacement","Finish moving"),doneMoving,"main"));
     }
-    main.push(b.phase==="move"?Tool(tr("Placer pour moi","Place for me"),forMe,"bot"):Btn(tr("Attaquer pour moi","Strike for me"),forMe,"","bot"));
+    main.push(b.phase==="move"?Tool(tr("Placer pour moi","Place for me"),forMe,"bot",tr("Placer","Place")):Btn(tr("Attaquer pour moi","Strike for me"),forMe,"","bot"));
     if(b.phase==="move"&&canFlee(g))main.push(Tool(tr("Fuir","Flee"),()=>giveBattle("flee"),"flag"));
   }else if(g.ph===0){
     const due=recruiting(g);

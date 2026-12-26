@@ -53,10 +53,12 @@ Giving up goes back to the home page. A game given up (`g.quit`) is closed for g
 ## Menu
 Creature guide, recruiting guide, movement guide, copy link, separator, home, give up, FR/EN as small text. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two.
 
+No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
+
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
 - Map stays uncluttered: no creature count on warbands (tap one, even an enemy's, to see it), no highlighted arrows.
-- Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons with a tooltip (`Tool`). Longer lists of actions go above, one per line.
+- Bottom panel: fixed height, so the map never moves. One row of actions: one button with its name, the others are icons (`Tool`) with a short name under them on phones, a tooltip on computers. Longer lists of actions go above, one per line.
 - Backgrounds are dark red/black, not brown.
 
 ## Conventions

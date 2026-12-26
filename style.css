@@ -30,7 +30,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-act
 .dock{flex:none;height:min(360px,46dvh);display:flex;flex-direction:column;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 .steps{display:flex;gap:4px;list-style:none;font-size:12px;color:var(--soft)}.steps li{flex:1;text-align:center;padding-top:5px;border-top:3px solid var(--raise)}.steps .done{border-color:#7b4a3f}.steps .on{border-color:var(--gold);color:var(--text);font-weight:600}
 .say h2{font-size:19px}.say p{color:var(--soft);font-size:14px}.with-die{display:inline-flex;align-items:center;gap:8px}
-.scroll{flex:1;overflow-y:auto;min-height:0;display:grid;gap:8px;align-content:start}.actions{display:flex;gap:6px;flex:none;min-height:54px}.actions .btn{flex:1;min-width:0;width:auto;min-height:54px;padding:4px 10px;line-height:1.15}.actions .tool{flex:0 0 54px;padding:0}.tool .icon{width:24px;height:24px}
+.scroll{flex:1;overflow-y:auto;min-height:0;display:grid;gap:8px;align-content:start}.actions{display:flex;gap:6px;flex:none;min-height:54px}.actions .btn{flex:1;min-width:0;width:auto;min-height:54px;padding:4px 10px;line-height:1.15}.actions .tool{flex:0 0 60px;padding:0;flex-direction:column;gap:3px}.tool .icon{width:22px;height:22px}.tool small{font-size:11px;line-height:1}
 
 /* creatures */
 .tiles{display:flex;gap:7px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:thin}.tiles.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;overflow:visible}
@@ -76,10 +76,11 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
 .creature{display:grid;gap:12px}.portrait{width:min(240px,62vw);aspect-ratio:1;margin:auto;background:var(--paper);color:var(--ink);border-radius:18px;padding:12px;display:grid;place-items:center}.creature dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}.creature dt{display:flex;align-items:center;gap:8px;font-weight:600}.creature small{color:var(--soft)}.from i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:8px}
 .lands{display:grid;gap:12px}.land-card{border-left:6px solid var(--land);background:var(--raise);border-radius:10px;padding:10px 12px;min-width:0}.land-card h3{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:8px}.land-card h3 img{width:26px;height:26px;background:var(--land);border-radius:6px}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.chain+.chain{margin-top:8px}.step{display:grid;justify-items:center;font-size:12px;min-width:58px}.step .mini{width:46px;height:46px}.step small{color:var(--soft)}.need-n{display:flex;align-items:center;gap:2px;font-weight:700;color:var(--gold)}.need-n .icon{width:15px;height:15px}
-.how{list-style:none;display:grid;gap:14px}.how p{color:var(--soft)}.sign-key{display:flex;align-items:center;gap:8px;margin-top:4px}.sign-key svg{width:30px;height:30px;flex:none}
+.how{list-style:none;display:grid;gap:14px}.how p{color:var(--soft);white-space:pre-line}.sign-key{display:flex;align-items:center;gap:8px;margin-top:4px}.sign-key svg{width:30px;height:30px;flex:none}
 
 @media(max-height:620px) and (max-width:899px){.pic{width:36px;height:36px}.say p{font-size:13px}.dock{gap:6px;padding-top:8px}}
 @media(min-width:900px){
   .game{display:grid;grid-template:auto auto auto 1fr/minmax(0,1fr) 400px}.top,.guides,.net{grid-column:1/-1}.guides{padding:0 16px 8px;justify-content:center}.guides button{flex:0 1 180px;font-size:14px}.net{grid-row:3}.top{padding:8px 16px}.chip{max-width:300px}.round{flex:1;font-size:16px}.stage{grid-row:4;padding:12px}.dock{grid-row:4;height:auto;min-height:0;border-top:0;border-left:1px solid var(--line);padding:20px;gap:14px}.dock .tiles{flex-wrap:wrap}.tile{flex-basis:78px;width:78px}.pic{width:58px;height:58px}.tile b{font-size:12px}.say h2{font-size:24px}.say p{font-size:16px}
+  .actions .tool{flex-basis:54px}.tool small{display:none}
   .veil{align-items:center}.sheet{width:min(560px,90vw);border-radius:18px;border:1px solid var(--line);max-height:90vh}.sheet.large{width:90vw;max-width:1300px}.large .lands{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 }
