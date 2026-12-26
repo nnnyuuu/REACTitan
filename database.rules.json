@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "games": {
+      "$code": {
+        ".read": "$code.length === 40",
+        ".write": "$code.length === 40 && newData.exists() && (data.exists() ? newData.child('r').val() === data.child('r').val() + 1 : newData.child('r').val() === 1)",
+        ".validate": "newData.hasChildren(['r', 's'])",
+        "r": { ".validate": "newData.isNumber()" },
+        "s": { ".validate": "newData.isString() && newData.val().length < 20000" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
