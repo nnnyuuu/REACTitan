@@ -29,7 +29,9 @@ function Tile({n,power,on,off,dead,hurt,click,tag}){
   const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
   return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)},inside):h("div",{className:cls},inside);
 }
-const Emblem=(w,key)=>h("span",{key,className:"emblem",style:{background:COL[w.o]}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:SYM[w.sym]})));
+// the game's own markers when the pack is there: red beasts and blue instruments, cream on a deeper color
+const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:["#9a1c22","#1a7396"][w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
+const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
 
 const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,4.5ZM-4,5L5,9L-4,13Z",arch:"M4,0A4,4 0 1 1 -4,0A4,4 0 1 1 4,0Z",block:"M0,-6H5V6H0Z"};
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
@@ -49,8 +51,8 @@ function World({g,P,cur,ready,tap}){
     E.map(([a,z,t],i)=>{const[x,y]=mid(POS[a]),[X,Y]=mid(POS[z]),at=big?.5:.42;return h("g",{key:i,className:"sign",transform:`translate(${x+(X-x)*at},${y+(Y-y)*at}) rotate(${Math.atan2(Y-y,X-x)*180/Math.PI}) ${big&&t!=="triple"?"translate(0,-10) ":""}scale(${big?.68:.52})`},Sign(t))}),
     // what waits on each land in reach: a fight, or the best recruit
     Object.keys(P).filter(j=>!g.w.some(w=>w.h===+j)).map(j=>{const[x,y]=mid(POS[j]),c=best(g,g.w[cur],j);return h("g",{key:"r"+j,className:"prize"},h("circle",{cx:x,cy:y-9,r:17}),c?ART[c]?h("image",{href:ART[c],x:x-13,y:y-22,width:26,height:26}):h("text",{x,y:y-5,fill:"#1d1012"},nm(c).slice(0,3)):h("path",{d:ICON.arrow,transform:`translate(${x-8},${y-17}) scale(.66)`}))}),
-    g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p;
-      return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:COL[w.o]}),h("path",{d:SYM[w.sym],transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
+    g.w.map((w,i)=>{const[x,y]=mid(POS[w.h]),same=g.w.map((_,k)=>k).filter(k=>g.w[k].h===w.h),cx=x-(same.length-1)*14+same.indexOf(i)*28,cy=y-8,foe=P[w.h]&&w.o!==g.p,m=marker(w);
+      return h("g",{key:"w"+i,className:"band"+(i===cur?" cur":"")+(ready.includes(i)?" ready":""),style:{transform:`translate(${cx}px,${cy}px)`}},h("rect",{x:-15,y:-15,width:30,height:30,rx:6,fill:m.bg}),h("path",{d:m.d,fill:m.fill,fillRule:"evenodd",transform:"translate(-9.6,-9.6) scale(.8)"}),foe&&h("g",{className:"foe"},h("circle",{cx:14,cy:-14,r:9}),h("path",{d:ICON.fight,transform:"translate(8.2,-19.800) scale(.48)"})))}));
 }
 
 const flat=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i;return(x+s*Math.cos(a))+","+(y+s*Math.sin(a))}).join(" ");

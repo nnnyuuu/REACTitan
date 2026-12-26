@@ -17,7 +17,7 @@ Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no 
 - Storage: `titan2Bot`, `titan2Live`, `titan2Last`, `titan2Name`. State version: `VERSION` in `rules.js`.
 - Splitting happens in a popup with two groups, "Restent" and "Partent" (v1 too). Every creature is shown on its own: no "×2" or "1|1" counters.
 - After moving, a warband that gets no recruit is told why.
-- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on localhost. On a phone the owner imports the file once (menu, "Images du jeu") and it stays on the device.
+- Pictures: `v2/art/*.svg` by default. The owner's photos of the published game are in `v2/private/images.pack.js`, which is ignored by git and must stay so. It loads by itself on a local copy, and also holds the legion markers traced from the owner's sheet (red beasts, blue instruments; `SYM` emblems without the pack). To reach phones, the owner's computer sends a reduced copy to the database under a secret key (menu, "Images du jeu"): a phone gets it from the `#p=` link or from the game it joins (`g.pk`), then keeps it. Never put that key in the repo.
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`desktop`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
