@@ -49,7 +49,7 @@ The page has only: start a game (online), play against the bot, continue. No "jo
 A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Creature guide, recruiting guide, how to play, copy link, separator, home, give up, FR/EN as small text. Keep that order.
+Creature guide, recruiting guide, movement guide, copy link, separator, home, give up, FR/EN as small text. Keep that order. The three guides also have buttons that are always visible under the top bar: one tap instead of two.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).
