@@ -103,24 +103,29 @@ function hexScore(g,u,p,level){
   u.at=old;
   return v+(level?0:Math.random()*8);
 }
-function moveUnits(g,level){
+// moves one creature, so that the player can follow; false when all are done (still: it chose to stay)
+function moveUnit(g,level){
   const b=g.b;
-  const order=b.u.filter(u=>u.s===b.side).sort((x,y)=>(!!x.at-!!y.at)||(x.n==="titan")-(y.n==="titan")||C[y.n][1]-C[x.n][1]);
-  order.forEach(u=>{
-    const to=reach(b,u);if(!to.length)return;
+  const order=b.u.filter(u=>u.s===b.side&&!u.moved&&!u.still).sort((x,y)=>(!!x.at-!!y.at)||(x.n==="titan")-(y.n==="titan")||C[y.n][1]-C[x.n][1]);
+  for(const u of order){
+    const to=reach(b,u);if(!to.length)continue;
     const best=pickMax(u.at?[u.at,...to]:to,p=>hexScore(g,u,p,level));
-    if(u.at&&hd(best,u.at)===0)return;
-    u.at=best;u.moved=1;
-  });
+    if(u.at&&hd(best,u.at)===0){u.still=1;continue}
+    u.at=best;u.moved=1;return true;
+  }
+  return false;
+}
+function bringHelp(g,level){
+  const b=g.b,extra=canReinf(g);if(extra.length)reinforce(g,pickMax(extra,c=>val(g,c,g.w[b.side?b.d:b.a].o)));
+  const angel=callers(g)[0];if(angel&&level)callInBattle(g,...angel);
 }
 function battleStep(g,level){
   const b=g.b;
   if(b.phase==="move"){
     const who=b.side?b.d:b.a;
     if(b.side&&level&&canFlee(g)&&strength(g,g.w[who])<guess(g,g.w[b.a])*.25)return finish(g,1,"flee");
-    const extra=canReinf(g);if(extra.length)reinforce(g,pickMax(extra,c=>val(g,c,g.w[who].o)));
-    const angel=callers(g)[0];if(angel&&level)callInBattle(g,...angel);
-    moveUnits(g,level);return advance(g);
+    bringHelp(g,level);
+    return moveUnit(g,level)||advance(g);
   }
   const k=level?bestStrike(g):(l=>l.length?anyOf(l):null)(b.u.flatMap(u=>targets(g,u).map(t=>({u,t}))));
   if(k)strike(g,k.u,k.t);else advance(g);

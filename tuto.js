@@ -12,7 +12,8 @@ function tutoDice(g,fn){
 // the bot in the battle: it walks to the nearest enemy, or to the middle of the board
 function tutoFoe(g){
   const b=g.b;if(b.phase!=="move")return battleStep(g,1);
-  b.u.filter(u=>u.s===b.side).forEach(u=>{const to=reach(b,u),near=p=>{const l=on(b).filter(x=>x.s!==u.s).map(x=>hd(p,x.at));return l.length?Math.min(...l):hd(p,CENTER)};if(to.length){u.at=to.sort((p,q)=>near(p)-near(q))[0];u.moved=1}});
+  const u=b.u.find(u=>u.s===b.side&&!u.moved&&reach(b,u).length);
+  if(u){const near=p=>{const l=on(b).filter(x=>x.s!==u.s).map(x=>hd(p,x.at));return l.length?Math.min(...l):hd(p,CENTER)};u.at=reach(b,u).sort((p,q)=>near(p)-near(q))[0];u.moved=1;return}
   advance(g);
 }
 function tutoGame(name){
@@ -72,7 +73,7 @@ const TUTO=[
   {wait:1,fight:1,until:g=>actor(g)===0},
   {free:1,fight:1,until:g=>!g.b||g.b.phase!=="move"||g.b.side!==0,t:()=>tr("Placez vos créatures","Place your creatures"),x:()=>tr("Touchez une case verte pour faire entrer la créature choisie. Collez-la à un ennemi, puis passez à la suivante. Terminez quand elles sont toutes entrées. Sur chacune : sa vie à gauche, son habileté à droite.","Tap a green hex to bring in the chosen creature. Put it right next to an enemy, then do the next one. Finish when they are all in. On each one: health on the left, skill on the right.")},
   {wait:1,fight:1,until:g=>g.win!==null||(g.b&&actor(g)===0)},
-  {free:1,fight:1,skip:g=>g.win!==null,until:g=>g.win!==null,t:()=>tr("Attaquez !","Attack!"),x:()=>tr("Touchez un ennemi en rouge pour le frapper. « 4+ » sur lui veut dire : chaque dé de 4 ou plus est un coup réussi. Il riposte, puis on bouge et on frappe encore. Visez le titan !","Tap a red enemy to strike it. “4+” on it means: each die of 4 or more is a hit. It strikes back, then you move and strike again. Aim for the titan!")},
+  {free:1,fight:1,skip:g=>g.win!==null,until:g=>g.win!==null,t:()=>tr("Attaquez !","Attack!"),x:()=>tr("Touchez un ennemi en rouge pour le frapper, puis touchez les dés. « 4+ » sur lui veut dire : chaque dé de 4 ou plus est un coup réussi. Il riposte, puis on bouge et on frappe encore. Visez le titan !","Tap a red enemy to strike it, then tap the dice. “4+” on it means: each die of 4 or more is a hit. It strikes back, then you move and strike again. Aim for the titan!")},
   {at:OK,until:(g,u)=>!u.sheet,t:()=>tr("Combat gagné","Battle won"),x:()=>tr("Le titan du bot est tombé !","The bot’s titan has fallen!")},
   {end:1,t:()=>tr("Bravo, vous avez gagné !","Well done, you won!"),x:()=>tr("Vous savez l’essentiel : lancer, bouger, combattre, recruter. Dans une vraie partie, tous les 100 points vous donnent un ange, et personne n’attaque pendant les premiers tours.","You know the basics: roll, move, fight, recruit. In a real game every 100 points gives you an angel, and nobody attacks during the first rounds.")}
 ];

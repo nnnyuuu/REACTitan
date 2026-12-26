@@ -71,14 +71,16 @@ const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+
 const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
 // the battle board. sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
 function Field({g,sel,look,moves,aims,hot,ready,tap}){
-  const b=g.b;
-  return h("svg",{viewBox:"-150 -165 300 330",className:"field"},FIELD.map(p=>{
-    const[x,y]=place(p,30),u=b.u.find(v=>v.at&&hd(v.at,p)===0),go=moves.some(q=>hd(q,p)===0),aim=u&&aims.includes(u),k=ground(b,p),sides=HZ[b.land].side[p+""],o=aim&&odds(g,b.u[sel],u),full=u&&pow(g,u),left=u&&Math.max(0,full-u.dmg);
+  const b=g.b,main=b.u[sel];
+  // the enlarged creature is drawn last, above its neighbours
+  const top=p=>b.u.some(u=>(u===main||u===look)&&u.at&&hd(u.at,p)===0)?1:0;
+  return h("svg",{viewBox:"-150 -165 300 330",className:"field"},[...FIELD].sort((p,q)=>top(p)-top(q)).map(p=>{
+    const[x,y]=place(p,30),u=b.u.find(v=>v.at&&hd(v.at,p)===0),go=moves.some(q=>hd(q,p)===0),aim=u&&aims.includes(u),k=ground(b,p),sides=HZ[b.land].side[p+""],full=u&&pow(g,u),left=u&&Math.max(0,full-u.dmg);
     return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
       h("g",{transform:`translate(${x},${y})`,opacity:go?.5:1},k&&Ground(k),sides&&Object.entries(sides).filter(([,m])=>shown(b,m)).map(([d,m])=>Side(m,+d))),
-      u&&h("g",{className:"unit"+(b.u[sel]===u?" cur":"")+(ready(u)?" ready":"")+(left?"":" dead")},h("rect",{x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
+      u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right
-        h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1]),
-        (b.u[sel]===u||look===u)&&h("rect",{x:x-21,y:y-24,width:42,height:47,rx:8,className:"halo"+(b.u[sel]===u?"":" look")})),
-      aim&&h("g",{className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":""))))}));
+        h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1])))}),
+    // numbers to roll, above everything
+    b.u[sel]&&aims.map((u,i)=>{const[x,y]=place(u.at,30),o=odds(g,b.u[sel],u);return h("g",{key:"need"+i,className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":"")))}));
 }
