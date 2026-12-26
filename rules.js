@@ -18,11 +18,11 @@ const SYM=["M12 2L21 5V12Q20 19 12 23Q4 19 3 12V5Z","M11 1H13L14.5 4V15H18V17.5H
 // size: map (2 = 19 lands, 5 = original 96). truce: rounds without attacks. max: warbands per player. top: largest warband.
 // hz: 0 no terrain effects, 1 all, 2 obstacles only. last: battle rounds. start: starting creatures.
 // lax: only a full warband has to split; otherwise Titan's forced split on turn 1.
-// quick: battles are resolved at once. back: strikes back are rolled automatically.
+// back: strikes back are rolled automatically.
 const MODES={
-  beginner:{size:2,die:6,truce:3,max:3,top:6,start:5,hz:0,last:5,lax:1,quick:1,back:1},
-  medium:{size:2,die:6,truce:2,max:4,top:7,start:6,hz:2,last:7,lax:1,quick:0,back:1},
-  advanced:{size:5,die:6,truce:3,max:12,top:7,start:8,hz:1,last:7,lax:0,quick:0,back:0}
+  beginner:{size:2,die:6,truce:3,max:3,top:6,start:5,hz:0,last:5,lax:1,back:1},
+  medium:{size:2,die:6,truce:2,max:4,top:7,start:6,hz:2,last:7,lax:1,back:1},
+  advanced:{size:5,die:6,truce:3,max:12,top:7,start:8,hz:1,last:7,lax:0,back:0}
 };
 const cap=g=>g.cfg.top||7,lastRound=g=>g.cfg.last||7;
 // the starting company, before its forced split
@@ -191,13 +191,6 @@ function callInBattle(g,k,c){g.b.u.push({n:c,s:0,at:null,dmg:0,rf:1});g.b.start[
 function reinforce(g,c){g.b.u.push({n:c,s:1,at:null,dmg:0,rf:1});g.b.start[1]+=val(g,c,g.w[g.b.d].o);g.b.reinf=1;g.b.first[1]=1}
 // ["turn"] marks where a turn ends in the log; only the list of latest actions shows it
 function endTurn(g){g.log.unshift(["turn"]);g.p=1-g.p;g.t++;g.roll=0;g.ph=0;delete g.tp;delete g.sumd;g.w.forEach(x=>{delete x.m;delete x.r;delete x.sm})}
-function fight(g,i){
-  startBattle(g,i);
-  if(!g.cfg.quick)return;
-  const A=g.w[g.b.a],D=g.w[g.b.d],before=[[...A.c],[...D.c]],names=[g.n[A.o],g.n[D.o]],owners=[A.o,D.o],land=LAND[A.h],keep=g.log.slice();
-  let k=0;while(g.b&&k++<400)battleStep(g,1);
-  const win=g.log.find(e=>e[0]==="win"||e[0]==="draw");
-  g.log=[["quick",names,owners,before,[[...A.c],[...D.c]],land,win],...keep];
-}
+const fight=startBattle;
 const encode=g=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({...g,log:g.log.slice(0,Math.max(24,g.news||0))}))));
 function decode(s){const g=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));if(g.v!==VERSION)throw Error("other version");return g}

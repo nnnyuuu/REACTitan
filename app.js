@@ -9,7 +9,7 @@ const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h
 
 // ---- what happened
 const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
-const real=e=>e[0]!=="turn";
+const real=e=>e[0]!=="turn"&&e[0]!=="quick";// "quick": only in games saved by an older version
 // the log, newest first, cut into rounds (one turn of each player)
 function rounds(g){let t=g.t;const out=[];g.log.forEach(e=>{if(!real(e))return t--;const n=Math.floor(t/2)+1,last=out[out.length-1];if(last&&last.n===n)last.l.push(e);else out.push({n,l:[e]})});return out}
 // a player's name in their color
@@ -17,7 +17,7 @@ const Who=(name,o)=>h("b",{key:"who"+o,className:"who",style:{color:COL[o]}},nam
 function Happened({e,brief}){
   const[k,a,b,c,d,r,hits,dead]=e;
   const line=(icon,...x)=>h("div",{className:"event"},icon&&Icon(icon),h("div",null,...x));
-  if(k==="turn")return null;
+  if(!real(e))return null;
   if(k==="start")return line("lord",Who(a,b),tr(" commence."," goes first."));
   if(k==="roll")return h("div",{className:"event"},h(Die,{value:b}),h("div",null,Who(a,c),tr(" lance le dé : "," rolls: "),h("b",null,b)));
   if(k==="rec")return h("div",{className:"event"},h("span",{className:"mini"},Pic(b)),h("div",null,Who(a,d),tr(" recrute : "," recruits: "),h("b",null,nm(b))));
@@ -28,13 +28,6 @@ function Happened({e,brief}){
   if(k==="battle")return line("fight",tr("Combat ! Terrain : ","Battle! Land: ")+nm(a));
   if(k==="draw")return line("skull",tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
   if(k==="win")return line("lord",Who(a,r),h("b",null,tr(" gagne le combat : +"," wins the battle: +")+b+" points."),({time:tr(" L’attaquant n’a plus de temps."," The attacker ran out of time."),flee:tr(" Le défenseur a fui."," The defender fled."),yield:tr(" L’adversaire a abandonné ce combat."," The opponent conceded this battle.")})[c]||"",d?tr(" Ange gagné : "," Angels gained: ")+d+".":"");
-  if(k==="quick"){
-    const[,names,owners,was,left,land,win]=e;
-    if(brief)return line("fight",Who(names[0],owners[0]),tr(" attaque "," attacks "),Who(names[1],owners[1])," ("+nm(land)+"). ",win&&win[0]==="win"?h("span",null,Who(win[1],win[5]),tr(" gagne : +"," wins: +")+win[2]+" points."):tr("Les deux compagnies sont détruites.","Both warbands are destroyed."));
-    return h("div",{className:"quick"},h("p",null,Icon("fight"),tr("Combat : ","Battle: ")+nm(land)),
-      [0,1].map(s=>{const rest=left[s].slice();return h("div",{key:s,className:"side",style:{borderColor:COL[owners[s]]}},h("b",null,Who(names[s],owners[s])," ",h("small",null,s?tr("défend","defends"):tr("attaque","attacks"))),h("div",{className:"tiles"},was[s].map((n,i)=>{const p=rest.indexOf(n);if(p>=0)rest.splice(p,1);return h(Tile,{key:i,n,dead:p<0})})))}),
-      win&&h(Happened,{e:win}));
-  }
   if(brief)return line("fight",Who(a,e[8])," · "+nm(b)+" → "+nm(c)+" : "+hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")+(dead.length?tr(", hors combat : ",", slain: ")+dead.map(nm).join(", "):""));
   return h("div",{className:"event hit"},h("span",{className:"mini"},Pic(b)),h("div",null,h("div",null,h("b",null,nm(b))," → "+nm(c)+" · "+tr("il faut ","needs ")+d+"+"),Hits(r,d),h("div",null,h("b",null,hits+tr(hits>1?" touches":" touche",hits===1?" hit":" hits")),dead.length?" · "+tr("hors combat : ","slain: ")+dead.map(nm).join(", "):"")));
 }
@@ -81,7 +74,7 @@ function App(){
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
   const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true})),[pop,setPop]=useState(()=>store("titan2Quiet")?0:1),[step,setStep]=useState(0);
-  const wire=useRef(null),past=useRef([]),big=useRef(false),explain=useRef(1);explain.current=pop;
+  const wire=useRef(null),past=useRef([]),big=useRef(false),explain=useRef(1),before=useRef(null);explain.current=pop;
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
   setMap(g.cfg.size);
 
@@ -122,7 +115,7 @@ function App(){
 
   // every move: change a copy, skip forced steps, save or send, and show what happened
   const act=(fn,keep)=>{
-    const n=clone(g),play=()=>{fn(n);settle(n)};if(tuto)seeded(TUTO_SEED,play);else play();if(live&&packKey())n.pk=n.pk||packKey();
+    const n=clone(g),play=()=>{fn(n);settle(n)};if(tuto)tutoDice(n,play);else play();if(tuto&&!g.b&&n.b)before.current=g;if(live&&packKey())n.pk=n.pk||packKey();
     const add=Math.max(0,n.log.length-g.log.length),ev=n.log.slice(0,add).reverse(),botDid=g.bot&&!duel&&(pop||tuto)&&actor(g)===g.bot.seat,turn=actor(n)!==actor(g)&&n.win===null;
     n.acc=(g.acc||0)+add;if(turn||n.win!==null){n.news=Math.min(30,n.acc);n.acc=0}
     n.log=n.log.slice(0,30);
@@ -134,8 +127,8 @@ function App(){
     // the bot's turn is told in one popup, when the player is up again; battles on the board are followed directly
     const told=botDid&&turn?n.log.slice(0,n.news).filter(real).reverse():[];
     if(told.length&&(!n.b||told.some(e=>e[0]==="battle")))return setSheet({k:"report",l:told,bot:1});
-    big.current=ev.some(e=>["quick","win","draw"].includes(e[0]));
-    if(!duel&&big.current&&(!botDid||n.win!==null))setSheet({k:"report",l:ev.filter(e=>["quick","win","draw"].includes(e[0]))});
+    big.current=ev.some(e=>["win","draw"].includes(e[0]));
+    if(!duel&&big.current&&(!botDid||n.win!==null))setSheet({k:"report",l:ev.filter(e=>["win","draw"].includes(e[0]))});
   };
   const undo=()=>{const x=past.current.pop();set(x);if(live)wire.current.push(x);setParting(null);setFeed({k:0,l:[]})};
 
@@ -150,9 +143,14 @@ function App(){
   // ---- tutorial
   const startTuto=next=>{after.current=next||null;clear();setStep(0);setSession({type:"tuto"});set(tutoGame(store("titan2Name")||tr("Joueur","Player")));setHome(false);setSheet(null)};
   const endTuto=next=>{store("titan2Learn",null);store("titan2Learned","1");const w=after.current||next;after.current=null;clear();setStep(0);setSheet(null);if(w&&w.live&&savedLive()){setHome(false);const l=savedLive();setSession({...l,type:"live"});return}setSession(null);setHome(true);if(w&&w.vs)setSheet({k:"new",vs:w.vs})};
+  const aside=!!tuto&&!!sheet&&["menu","settings","ask"].includes(sheet.k);// the tutorial waits behind these windows
+  const quitTuto=()=>setSheet({k:"ask",title:tr("Quitter le tutoriel ?","Leave the tutorial?"),text:tr("Vous pourrez le refaire quand vous voulez, depuis l’accueil.","You can do it again whenever you like, from the home page."),yes:tr("Quitter","Leave"),go:()=>endTuto()});
   const nextStep=()=>{if(tuto.clear)pick(null);setStep(step+1)};
   useEffect(()=>{
-    if(!tuto)return;
+    if(!tuto||aside)return;
+    // the bot's side of the battle; a lost battle starts again
+    if(g.b&&actor(g)===1){if(sheet)return;const t=setTimeout(()=>act(tutoFoe),900);return()=>clearTimeout(t)}
+    if(tuto.fight&&!g.b&&g.win===null){pick(null);setSheet(null);set(before.current);return setStep(TUTO.findIndex(s=>s.battle))}
     if(tuto.auto){if(sheet)return;const t=setTimeout(()=>{act(tuto.auto);setStep(step+1)},1300);return()=>clearTimeout(t)}
     if((tuto.skip&&tuto.skip(g))||(tuto.until&&tuto.until(g,{sel,sheet,parting})))setStep(step+1);
   },[g,sel,sheet,parting,step,!!tuto]);
@@ -289,6 +287,7 @@ function App(){
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
+    if(tuto)return h(Sheet,{title:"Menu",close:shut},h("nav",null,item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),h("hr",{key:"a"}),item(tr("Quitter le tutoriel","Leave the tutorial"),quitTuto,"flag")));
     return h(Sheet,{title:"Menu",close:shut},h("nav",null,
       item(tr("Accueil","Home"),()=>{setSheet(null);setHome(true)},"home"),
       item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),
@@ -321,6 +320,6 @@ function App(){
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
     h("main",{className:"stage"},b?h(Field,{g,sel:unit,moves,aims,hot,ready:canAct,tap:tapHex}):h(World,{g,P,cur,ready:moving,tap}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
     dock,cutting,sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
-    tuto&&h(Coach,{key:"coach",step:tuto,go:nextStep,skip:()=>endTuto(),end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
+    tuto&&h(Coach,{key:"coach"+step,step:tuto,aside,go:nextStep,end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }
 if(typeof document!=="undefined"&&globalThis.ReactDOM)ReactDOM.createRoot(document.getElementById("root")).render(h(App));
