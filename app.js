@@ -357,9 +357,9 @@ function App(){
   const busy=scenes.length>0,theirs=tuto||wait||busy?[]:theirTurn(g);// until the player acts, all that the other side did
   const news=!busy&&(theirs.length||feed.l.length)>0&&h("div",{className:"feed",key:"feed"+feed.k,"aria-live":"polite"},(theirs.length?theirs:feed.l.slice(-3)).map((e,i)=>h(Said,{key:i,e,seat})));
   const strip=own&&!b&&h("div",{className:"bands offer"},mine.length>1&&Emblem(w,"which"),h("div",{className:"tiles"},tally(w.c).map(([n,count])=>h(Tile,{key:n,n,count,power:n==="titan"?power(g,n,w.o):0,click:()=>setSheet({k:"creature",n})}))));
-  // the land tapped once: who could join there, or the enemy that waits
-  const there=aimed!==null&&foeAt(g,aimed,seat),rival=aimed!==null&&g.w[there],joins=aimed!==null&&!rival?recruits(w,LAND[aimed],cap(g)).sort((x,y)=>val(g,y,seat)-val(g,x,seat)):[];
-  const peek=aimed!==null&&(rival?h("div",{className:"bands offer"},Emblem(rival),h("div",{className:"tiles"},rival.c.map((_,i)=>h("div",{key:i,className:"tile back"},Emblem(rival))))):joins.length>0&&h("div",{className:"bands offer"},h("div",{className:"tiles"},joins.map(n=>h(Tile,{key:n,n,click:()=>setSheet({k:"creature",n})})))));
+  // the land tapped once: the enemy that waits, and all that the land gives
+  const rival=aimed!==null&&g.w[foeAt(g,aimed,seat)],joins=aimed!==null?recruits(w,LAND[aimed],cap(g)):[];
+  const peek=aimed!==null&&h(Ways,{key:"ways"+aimed,w,land:LAND[aimed],max:cap(g),click:n=>setSheet({k:"creature",n})});
   const foe=w&&!own&&!b&&h("div",{className:"bands"},h("p",{className:"hidden-band"},Emblem(w),h("span",null,h("b",null,g.n[w.o])," · "+w.c.length+tr(" créatures cachées"," hidden creatures"))),h("div",{className:"tiles"},w.c.map((_,i)=>h("div",{key:i,className:"tile back"},Emblem(w)))),mine.length>0&&Btn(tr("Revenir à mes compagnies","Back to my warbands"),()=>pick(null),"quiet"));
   // every warband, next to the map: yours, then the enemy's
   const crew=!b&&h("nav",{className:"crew","aria-label":tr("Compagnies","Warbands")},[seat,1-seat].map(o=>h("div",{key:o,className:o===seat?"own":"foes"},g.w.map((x,i)=>x.o===o&&h("button",{key:i,className:(i===cur?"on":"")+(moving.includes(i)?" ready":""),style:{"--who":COL[o]},"aria-pressed":i===cur,"aria-label":tr("Compagnie de ","Warband of ")+g.n[o]+", "+nm(LAND[x.h])+", "+x.c.length+tr(" créatures"," creatures"),title:nm(LAND[x.h]),onClick:()=>{pick(i);setParting(null)}},Emblem(x),h("small",null,x.c.length))))));
@@ -391,7 +391,7 @@ function App(){
     if(due.length)text=tr("Votre défense a tenu : elle peut recruter.","Your defence held: it may recruit.");
   }else if(g.ph===1&&aimed!==null){
     title=nm(LAND[aimed]);
-    text=(P[aimed].tp?tr("Téléportation, grâce au 6. ","Teleport, thanks to the 6. "):"")+(rival?tr("Compagnie ennemie de ","Enemy warband of ")+rival.c.length+tr(". Y aller lance un combat.",". Going there starts a battle."):joins.length>1?tr("Recrues possibles, une au choix :","Possible recruits, one of your choice:"):joins.length?tr("Recrue possible :","Possible recruit:"):tr("Pas de recrue ici : ","No recruit here: ")+(w.c.length>=cap(g)?tr("compagnie pleine.","warband full."):tr("aucune créature de cette case.","no creature from this land.")));
+    text=(P[aimed].tp?tr("Téléportation, grâce au 6. ","Teleport, thanks to the 6. "):"")+(rival?tr("Compagnie ennemie de ","Enemy warband of ")+rival.c.length+tr(". Y aller lance un combat.",". Going there starts a battle.")+(joins.length?tr(" Si vous gagnez, recrues en couleur :"," If you win, recruits in color:"):""):joins.length>1?tr("Recrues possibles en couleur, une au choix :","Possible recruits in color, one of your choice:"):joins.length?tr("Recrue possible en couleur :","Possible recruit in color:"):tr("Pas de recrue ici : ","No recruit here: ")+(w.c.length>=cap(g)?tr("compagnie pleine.","warband full."):tr("aucune créature de cette case.","no creature from this land.")));
     main=[Btn(rival?tr("Attaquer","Attack"):tr("Y aller","Go there"),march,"main",rival?"fight":"foot"),Tool(tr("Annuler","Cancel"),()=>setAim(null),"close")];
   }else if(g.ph===1){
     const stop=mayStop(g);title=h("span",{className:"with-die"},tr("Avancez de ","Move ")+g.roll,Face(g.roll,"in"));

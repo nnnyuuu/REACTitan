@@ -32,6 +32,14 @@ function Tile({n,power,on,off,dead,hurt,click,tag,count}){
   const cls="tile"+(on?" on":"")+(off?" off":"")+(dead?" dead":"")+(LORD.includes(n)?" lord":"");
   return click?h("button",{className:cls,onClick:click,"aria-pressed":on===undefined?undefined:!!on,"aria-label":nm(n)+(count>1?" × "+count:"")},inside):h("div",{className:cls},inside);
 }
+// All that a land gives, weakest first: in color what this warband could take now, greyed the rest, then what is missing for the next one
+function Ways({w,land,max,click}){
+  const can=recruits(w,land,max),tower=land==="tower",list=tower?[...BASE,"guardian","warlock"]:T[land][1],need=tower?[]:T[land][2],has=n=>w.c.filter(c=>c===n).length;
+  const lack=w.c.length>=max?[]:tower?[["guardian",tr("3 identiques","3 of a kind")],["warlock",tr("le titan","the titan")]].filter(([c])=>!can.includes(c))
+    :list.flatMap((c,i)=>i&&!can.includes(c)&&can.includes(list[i-1])?[[c,need[i-1]-has(list[i-1])+" × "+nm(list[i-1])]]:[]);
+  return h("div",{className:"ways"},h("div",{className:"way"},list.flatMap((c,i)=>[h(Tile,{key:c,n:c,off:!can.includes(c),click:()=>click(c)}),need[i]&&h("span",{key:"x"+c,className:"need-n"},"×"+need[i],Icon("arrow"))])),
+    lack.length>0&&h("p",{className:"soft"},tr("Il manque : ","Still needed: ")+lack.map(([c,t])=>t+tr(" pour "," for ")+nm(c)).join(", ")+"."));
+}
 // the game's own markers when the pack is there: beasts and instruments, cream on a deeper tone of the player's color
 const marker=w=>{const d=ART["m"+w.o+"-"+w.sym];return d?{d,bg:DEEP[w.o],fill:"#fbf0d0"}:{d:SYM[w.sym],bg:COL[w.o],fill:"#1d1012"}};
 const Emblem=(w,key)=>{const m=marker(w);return h("span",{key,className:"emblem",style:{background:m.bg}},h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})))};
