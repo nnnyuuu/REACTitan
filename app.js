@@ -13,7 +13,9 @@ const Player=(o,f,setF,name,row)=>h("div",{className:"player",key:"player"+o},h(
   f.pal===o&&h("div",{className:"swatches",role:"group","aria-label":tr("Couleur : ","Color: ")+name},PALETTE.map(([c],k)=>h("button",{key:k,className:"swatch"+(k===f.col[o]?" on":""),style:{backgroundColor:c},disabled:k===f.col[1-o],"aria-pressed":k===f.col[o],"aria-label":colorName(k),title:colorName(k),onClick:()=>setF({...f,col:f.col.map((x,i)=>i===o?k:x),pal:null})}))));
 
 // ---- what happened
-const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
+// many dice are drawn smaller, so that the result stays visible under them on phones
+const cup=n=>"dice"+(n>12?" lots":n>6?" many":"");
+const Hits=(rolls,need)=>h("span",{className:cup(rolls.length)},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
 const real=e=>e[0]!=="turn"&&e[0]!=="quick";// "quick": only in games saved by an older version
 // the log, newest first, cut into rounds (one turn of each player)
 function rounds(g){let t=g.t;const out=[];g.log.forEach(e=>{if(!real(e))return t--;const n=Math.floor(t/2)+1,last=out[out.length-1];if(last&&last.n===n)last.l.push(e);else out.push({n,l:[e]})});return out}
@@ -100,7 +102,7 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
     const card=(n,who)=>h("div",{className:"fighter",style:{"--who":COL[who]}},h("span",{className:"mini"},Pic(n)),h("b",null,nm(n)));
     return box(o,title,h("h2",null,Emblem({o,sym}),h("span",null,title," · ",Who(o===seat?tr("Vous","You"):name,o))),
       h("div",{className:"versus"},card(a,o),h("div",{className:"middle"},
-        phase===2?Hits(rolls,need):h("button",{className:"dice cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
+        phase===2?Hits(rolls,need):h("button",{className:cup(rolls.length)+" cup"+(phase||!own?" rolling":""),"aria-label":tr("Lancer les dés","Roll the dice"),onClick:go},[...rolls].map((_,i)=>phase?Face(1+Math.floor(Math.random()*6),"spin",i):Blank(i))),
         phase<2?h("p",{className:"outcome soft"},rolls.length+tr(" dés, chaque "," dice, each ")+(need<6?need+tr(" ou plus"," or more"):"6")+tr(" réussit."," hits.")):h("p",{className:"outcome"},h("b",null,hits+tr(hits>1?" coups réussis":" coup réussi",hits===1?" hit":" hits")),h("span",null,dead.length?dead.map(nm).join(", ")+tr(" : hors combat"," slain"):nm(t)+tr(" : vie ",": health ")+left+"/"+full))),card(t,1-o)));
   }
   // in the panel, short: the emblem goes on the line of the title

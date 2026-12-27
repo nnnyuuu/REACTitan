@@ -77,7 +77,7 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
 .box h2{font-size:18px;gap:8px}.scene.box .emblem{width:30px;height:30px}.scene.box .feed .emblem,.scene.box .pick>.emblem{width:24px;height:24px}.box .feed{width:100%;text-align:left}.box .event{background:var(--panel)}
 /* opens the latest actions: apart from what the player has to do */
 .box .btn.before{width:auto;max-width:100%;min-height:34px;margin-top:8px;padding:2px 12px;gap:7px;border:1px solid var(--line);border-radius:17px;background:none;color:var(--soft);font-size:13px;font-weight:500}.before .icon{width:15px;height:15px;flex:none}.before span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scene.box .tiles{padding:2px}.box .soft{font-size:13px}.box .versus{gap:10px;width:100%;justify-content:center}.box .fighter{min-width:0;flex:0 0 68px;font-size:12px}.box .fighter .mini{width:50px;height:50px;border-width:3px}.box.battle .fighter{flex:0 1 130px}.middle{flex:0 1 auto;min-width:0;display:grid;gap:4px;justify-items:center}.box .die{width:28px;height:28px}.box .outcome{min-height:42px;font-size:14px}.box .outcome b{font-size:18px}
+.scene.box .tiles{padding:2px}.box .soft{font-size:13px}.box .versus{gap:10px;width:100%;justify-content:center}.box .fighter{min-width:0;flex:0 0 68px;font-size:12px}.box .fighter .mini{width:50px;height:50px;border-width:3px}.box.battle .fighter{flex:0 1 130px}.middle{flex:0 1 auto;min-width:0;display:grid;gap:4px;justify-items:center}.box .die{width:28px;height:28px}.box .many{gap:4px}.box .many .die{width:22px;height:22px}.box .lots{gap:3px}.box .lots .die{width:17px;height:17px}.box .outcome{min-height:42px;font-size:14px}.box .outcome b{font-size:18px}
 .scene.box.roll .die{width:52px;height:52px}.beside{display:flex;align-items:center;justify-content:center;gap:16px}.beside .outcome{text-align:left}
 .spot{fill:none;stroke-width:8;stroke-linejoin:round;pointer-events:none}
 .timer{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--who);transform-origin:left;animation:drain linear both}@keyframes drain{to{transform:scaleX(0)}}
@@ -126,4 +126,4 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
   .dock .box .note{font-size:13px;line-height:1.25}.dock:has(.box .note) .steps{display:none}
 }
 /* the ways in, around the battle board */
-.gate{pointer-events:none}.gate .sill{fill:none;stroke-width:5;stroke-linecap:round}.gate .in{stroke:#1d1012;stroke-width:1}.gate text{font-size:11px;font-weight:700;text-anchor:middle}.gate.shut .sill{stroke-width:3;opacity:.6}
+.gate{pointer-events:none}.gate .sill{fill:none;stroke-width:5;stroke-linecap:round}.gate .in{stroke:#1d1012;stroke-width:1}.gate text{font-size:11px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#1d1012;stroke-width:3px;stroke-linejoin:round}.gate.shut .sill{stroke-width:3;opacity:.6}

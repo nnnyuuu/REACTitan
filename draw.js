@@ -122,7 +122,7 @@ const CORNER=[[[126,-136],[-126,-136]],[[-126,-136],[126,136]],[[-126,136],[126,
 function Gates({g}){
   const b=g.b;
   return [0,1].map(s=>{
-    const w=g.w[s?b.d:b.a],col=COL[w.o],inside=b.tower&&s===1,m=marker(w),[cx,cy]=CORNER[b.e][s],open=b.round===1||b.u.some(u=>u.s===s&&!u.at);
+    const w=g.w[s?b.d:b.a],col=COL[w.o],inside=b.tower&&s===1,m=marker(w),[cx,cy]=CORNER[b.e][s],long=g.n[w.o].length>7,open=b.round===1||b.u.some(u=>u.s===s&&!u.at);
     const zone=inside?FIELD.filter(p=>hd(p,CENTER)<=1):ENTRY[b.e][s],at=zone.map(p=>place(p,30)),has=(l,p)=>l.some(q=>hd(q,p)===0);
     const[p,q]=[at[0],at[at.length-1]],n=Math.hypot(q[0]-p[0],q[1]-p[1]);let nx=(q[1]-p[1])/n,ny=(p[0]-q[0])/n;if(nx*p[0]+ny*p[1]<0){nx=-nx;ny=-ny}
     const sides=zone.flatMap((z,i)=>DIR.flatMap((d,k)=>{const to=[z[0]+d[0],z[1]+d[1]],a=Math.PI/3*(k+4),c=a+Math.PI/3,mid=(a+c)/2;
@@ -130,7 +130,7 @@ function Gates({g}){
       return["M"+[x+r*Math.cos(a),y+r*Math.sin(a)]+"L"+[x+r*Math.cos(c),y+r*Math.sin(c)]]})).join("");
     const heads=inside||!open?[]:at.slice(1).map(([x,y],i)=>{const X=(x+at[i][0])/2,Y=(y+at[i][1])/2,o=(d,t)=>[X+nx*d-ny*t,Y+ny*d+nx*t];return"M"+[o(18,0),o(27,7),o(27,2.5),o(40,2.5),o(40,-2.5),o(27,-2.5),o(27,-7)].join("L")+"Z"});
     return h("g",{key:"gate"+s,className:"gate"+(open?"":" shut")},h("title",null,tr("Entrée : ","Way in: ")+g.n[w.o]),h("path",{d:sides,stroke:col,className:"sill"}),heads.map((d,i)=>h("path",{key:i,d,fill:col,className:"in"})),
-      h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",{x:cx,y:cy+18,fill:col},g.n[w.o].slice(0,8)));
+      h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",long?{x:Math.sign(cx)*149,y:cy+18,fill:col,style:{textAnchor:cx<0?"start":"end"}}:{x:cx,y:cy+18,fill:col},g.n[w.o]));
   });
 }
 function Field({g,sel,look,moves,aims,hot,ready,tap}){
