@@ -18,16 +18,17 @@ const xy=([q,r],s)=>[s*1.73*(q+r/2),s*1.5*r];
 const hex=(x,y,s)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-90);return (x+s*Math.cos(a))+","+(y+s*Math.sin(a))}).join(" ");
 // company emblems, 24x24: shield, sword, axe, tower, crown, hammer, banner, spear, helm, cross
 const SYM=["M12 2L21 5V12Q20 19 12 23Q4 19 3 12V5Z","M11 1H13L14.5 4V15H18V17.5H13.5V22H10.5V17.5H6V15H9.5V4Z","M10.8 2H13.2V22H10.8ZM14.5 4Q21 3 22 10 18 13 14.5 12ZM9.5 4Q3 3 2 10 6 13 9.5 12Z","M4 2H8V5H10V2H14V5H16V2H20V9H18V22H14V16Q12 13 10 16V22H6V9H4Z","M2 6L7 11 12 3 17 11 22 6 20 20H4Z","M4 3H20V10H13.5V22H10.5V10H4Z","M4 1H6.5V3H21L16.5 8.5 21 14H6.5V23H4Z","M12 1L16 9H13.3V23H10.7V9H8Z","M4 10Q4 2 12 2T20 10V22H13.2V13H17V10.5H7V13H10.8V22H4Z","M8 2H16L14 10 22 8V16L14 14 16 22H8L10 14 2 16V8L10 10Z"];
-// size: map (2 = 30 lands, 5 = original 96). truce: rounds without attacks; with a half, the player who did not start may attack first. max: warbands per player. top: largest warband.
+// size: map (2 = 30 lands, 5 = original 96). truce: rounds without attacks; with a half, the player who did not start may attack first. max: warbands per player.
 // hz: 0 no terrain effects, 1 all, 2 obstacles only. last: battle rounds. start: starting creatures.
 // lax: only a full warband has to split; otherwise Titan's forced split on turn 1.
 // back: strikes back are rolled automatically.
 // back (automatic strikes back) is chosen for each new game, not by mode
 const MODES={
-  beginner:{size:2,die:6,truce:3,max:3,top:6,start:5,hz:0,last:5,lax:1},
-  medium:{size:2,die:6,truce:2.5,max:4,top:7,start:6,hz:2,last:7,lax:1},
-  advanced:{size:5,die:6,truce:3,max:12,top:7,start:8,hz:1,last:7,lax:0,back:0}
+  beginner:{size:2,die:6,truce:3,max:3,start:5,hz:0,last:5,lax:1},
+  medium:{size:2,die:6,truce:2.5,max:4,start:6,hz:2,last:7,lax:1},
+  advanced:{size:5,die:6,truce:3,max:12,start:8,hz:1,last:7,lax:0,back:0}
 };
+// largest warband: 7 in every mode, as in Titan (top: only in games saved by an older version)
 const cap=g=>g.cfg.top||7,lastRound=g=>g.cfg.last||7;
 // the starting company, before its forced split
 const isRaw=(g,w)=>!g.cfg.lax&&(!!w.raw||w.c.length===8);

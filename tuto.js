@@ -20,13 +20,13 @@ function tutoFoe(g){
 function tutoGame(name){
   const g=fresh({...MODES.beginner,back:1,truce:0},[name,"Bot"],{bot:{seat:1,level:0}});
   g.p=0;g.log=[["start",name,0]];
-  Object.assign(g.w[0],{h:4,sym:0,c:["titan","angel","ogre","gargoyle","centaur"]});
+  Object.assign(g.w[0],{h:4,sym:0,c:["titan","angel","ogre","gargoyle","ogre","centaur"]});
   Object.assign(g.w[1],{h:13,sym:3,c:["titan","ogre"]});
   return g;
 }
 // Practice: one battle between two random warbands of about the same worth. Each grew like in a game, one recruit at a time.
 function practiceGame(name,hz){
-  const g=fresh({...MODES.beginner,back:1,hz,top:7,truce:0},[name,tr("Bot facile","Easy bot")],{bot:{seat:1,level:0}}),any=l=>l[Math.floor(Math.random()*l.length)],worth=c=>c.reduce((t,n)=>t+C[n][0]*C[n][1],0);
+  const g=fresh({...MODES.beginner,back:1,hz,truce:0},[name,tr("Bot facile","Easy bot")],{bot:{seat:1,level:0}}),any=l=>l[Math.floor(Math.random()*l.length)],worth=c=>c.reduce((t,n)=>t+C[n][0]*C[n][1],0);
   const band=()=>{const c=[...BASE,any(BASE)];while(c.length<7){const l=recruits({c},any(lands));if(l.length)c.push(any([l[l.length-1],any(l)]))}return c.sort((x,y)=>worth([y])-worth([x])).slice(0,5)};
   const mine=band();let its=band();for(let k=0;k<300&&Math.abs(worth(its)/worth(mine)-1)>.1;k++)its=band();
   const place=any(LAND.map((_,j)=>j).filter(j=>LAND[j]!=="tower"&&(!hz||HZ[LAND[j]].kinds.some(k=>["tree","bog","cliff"].includes(k)))));
@@ -56,7 +56,7 @@ const TUTO=[
   {at:READ,until:(g,u)=>!u.sheet,t:()=>tr("Le tour du bot","The bot’s turn"),x:()=>tr("Après chaque tour adverse, ce résumé dit ce qui s’est passé.","After each enemy turn, this summary says what happened.")},
   {at:".guides .only",until:(g,u)=>!!u.sheet&&u.sheet.k==="log",t:()=>tr("Dernières actions","Latest actions"),x:()=>tr("Vous avez manqué quelque chose ? Touchez ce bouton.","Missed something? Tap this button.")},
   {at:".sheet .x",first:1,until:(g,u)=>!u.sheet,t:()=>tr("Tout est noté","It is all written down"),x:()=>tr("Les actions des deux joueurs, tour par tour, la plus récente en haut. Fermez la fenêtre.","The actions of both players, round by round, the most recent at the top. Close the window.")},
-  {pop:1,at:ROLL,until:(g,u)=>!!u.parting,t:()=>tr("Compagnie pleine","Full warband"),x:()=>tr("× 2 veut dire que vous avez deux centaures. Avec 6 créatures, votre compagnie est pleine et ne peut plus recruter. Il faut la scinder : deux compagnies recrutent deux fois plus.","× 2 means that you have two centaurs. With 6 creatures your warband is full and cannot recruit any more. It has to be split: two warbands recruit twice as much.")},
+  {pop:1,at:ROLL,until:(g,u)=>!!u.parting,t:()=>tr("Compagnie pleine","Full warband"),x:()=>tr("× 2 veut dire deux créatures pareilles. Avec 7 créatures, votre compagnie est pleine et ne peut plus recruter. Il faut la scinder : deux compagnies recrutent deux fois plus.","× 2 means two creatures of a kind. With 7 creatures your warband is full and cannot recruit any more. It has to be split: two warbands recruit twice as much.")},
   {at:OK,first:1,until:g=>g.w.length>2,t:()=>tr("Deux groupes","Two groups"),x:()=>tr("En haut celles qui restent, en bas celles qui partent. Toucher une créature la change de groupe. Les groupes sont déjà prêts : confirmez.","Above, those that stay; below, those that leave. Tapping a creature moves it to the other group. The groups are ready: confirm.")},
   {pop:1,at:ROLL,die:1,until:g=>g.ph===1,t:()=>tr("Lancez le dé","Roll the die"),x:()=>tr("Vous avez maintenant deux compagnies. Un seul lancer sert aux deux.","You now have two warbands. One roll is used for both.")},
   {at:".crew .own button:nth-of-type(2)",until:(g,u)=>u.sel===2,t:()=>tr("Choisissez une compagnie","Choose a warband"),x:()=>tr("Toutes les compagnies sont à côté de la carte, avec leur nombre de créatures. Touchez celle qui part. Votre titan reste à l’abri dans l’autre.","All the warbands are next to the map, with their number of creatures. Tap the one that leaves. Your titan stays safe in the other.")},
