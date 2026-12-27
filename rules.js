@@ -28,13 +28,11 @@ const MODES={
   medium:{size:2,die:6,truce:2.5,max:4,start:6,hz:2,last:7,lax:1},
   advanced:{size:5,die:6,truce:3,max:12,start:8,hz:1,last:7,lax:0,back:0}
 };
-// chosen for a new game, over any mode: a single warband each, never split, without a limit. Its battle decides the game, so it is longer.
-const ONE={one:1,top:99,last:12};
-// largest warband: 7 in every mode, as in Titan (top: only with ONE, and in games saved by an older version)
+// largest warband: 7 in every mode, as in Titan (top: only in games saved by an older version)
 const cap=g=>g.cfg.top||7,lastRound=g=>g.cfg.last||7;
 // the starting company, before its forced split
-const isRaw=(g,w)=>!g.cfg.one&&!g.cfg.lax&&(!!w.raw||w.c.length===8);
-const mustSplit=(g,i)=>{const w=g.w[i];return isRaw(g,w)||(!g.cfg.one&&!!g.cfg.lax&&g.t>=2&&w.c.length>=cap(g)&&g.w.filter(x=>x.o===w.o).length<g.cfg.max)};
+const isRaw=(g,w)=>!g.cfg.lax&&(!!w.raw||w.c.length===8);
+const mustSplit=(g,i)=>{const w=g.w[i];return isRaw(g,w)||(!!g.cfg.lax&&g.t>=2&&w.c.length>=cap(g)&&g.w.filter(x=>x.o===w.o).length<g.cfg.max)};
 const lands=Object.keys(T).filter(k=>k!=="tower");
 // Exits: block = must start here, arch = may start here, arrow = may start or continue, triple = must continue here
 // Small map (size 2), 30 lands: nine wheels of six lands side by side, all empty in the middle, like the original where every third cell is a void.
@@ -92,7 +90,7 @@ const movable=g=>g.w.map((x,i)=>i).filter(i=>g.w[i].o===g.p&&Object.keys(paths(g
 // At least one warband must move, and the two halves of a split must separate, whenever a legal move exists
 function mayStop(g){const mv=movable(g).filter(i=>Object.values(paths(g,i)).some(p=>!p.tp));return!mv.length||(g.w.some(x=>x.o===g.p&&x.m)&&!mv.some(i=>g.w.some((x,k)=>k!==i&&x.o===g.p&&x.h===g.w[i].h)))}
 function endMove(g){g.w=g.w.filter((x,i)=>{const k=g.w.findIndex(y=>y.h===x.h&&y.o===x.o);if(k<i){g.w[k].c.push(...x.c);return false}return true});g.ph=engs(g).length?2:3}
-function startBattle(g,a){const d=foeAt(g,g.w[a].h,g.p),two=[g.w[a],g.w[d]];const land=LAND[two[0].h];g.b={a,d,land,hz:g.cfg.hz,one:g.cfg.one?1:0,e:land==="tower"?2:two[0].from||0,tower:land==="tower",side:1,phase:"move",round:1,first:[1,1],start:two.map(x=>x.c.reduce((t,c)=>t+val(g,c,x.o),0)),u:two.flatMap((x,s)=>x.c.map(c=>({n:c,s,at:null,dmg:0})))};g.log.unshift(["battle",LAND[two[0].h],...two.map(x=>[x.o,x.sym])])}
+function startBattle(g,a){const d=foeAt(g,g.w[a].h,g.p),two=[g.w[a],g.w[d]];const land=LAND[two[0].h];g.b={a,d,land,hz:g.cfg.hz,e:land==="tower"?2:two[0].from||0,tower:land==="tower",side:1,phase:"move",round:1,first:[1,1],start:two.map(x=>x.c.reduce((t,c)=>t+val(g,c,x.o),0)),u:two.flatMap((x,s)=>x.c.map(c=>({n:c,s,at:null,dmg:0})))};g.log.unshift(["battle",LAND[two[0].h],...two.map(x=>[x.o,x.sym])])}
 function recruits(w,land,max=7){if(w.c.length>=max)return[];const n=x=>w.c.filter(c=>c===x).length;
 if(land==="tower")return[...BASE,...(n("guardian")||w.c.some(c=>!LORD.includes(c)&&c!=="warlock"&&n(c)>=3)?["guardian"]:[]),...(n("titan")||n("warlock")?["warlock"]:[])];const[,ch,need]=T[land];
 return ch.filter((x,i)=>ch.slice(i).some(n)||(i&&n(ch[i-1])>=need[i-1]))}
@@ -119,8 +117,7 @@ const ENTRY=[["F0 F1 F2 F3","A0 A1 A2"],["A0 B0 C0 D0","D5 E4 F3"],["A2 B3 C4 D5
 const pow=(g,u)=>power(g,u.n,g.w[u.s?g.b.d:g.b.a].o);
 const on=b=>b.u.filter(u=>u.at),foes=(b,u)=>on(b).filter(x=>x.s!==u.s&&hd(x.at,u.at)===1&&!cliff(b,x.at,u.at));
 const free=(b,p)=>!on(b).some(u=>hd(u.at,p)===0);
-// b.one: too many creatures for the way in. The titan comes in first, and is lost if left outside, so that it cannot hide there; the others may wait there and come in later.
-function reach(b,u){if(u.moved||(u.at&&foes(b,u).length))return[];if(b.one&&!u.at&&u.n!=="titan"&&b.u.some(x=>x.s===u.s&&x.n==="titan"&&!x.at))return[];if(b.tower&&u.s&&!u.at&&!u.rf)return FIELD.filter(p=>hd(p,CENTER)<=1&&free(b,p));
+function reach(b,u){if(u.moved||(u.at&&foes(b,u).length))return[];if(b.tower&&u.s&&!u.at&&!u.rf)return FIELD.filter(p=>hd(p,CENTER)<=1&&free(b,p));
 const max=C[u.n][1],fly=FLY.includes(u.n),best=new Map(),out=new Map(),todo=[[u.at,0]],go=(p,c)=>{if(c<=max&&c<(best.get(p+"")??9)){best.set(p+"",c);todo.push([p,c])}};
 while(todo.length){todo.sort((x,y)=>x[1]-y[1]);const[f,c]=todo.shift();(f?FIELD.filter(p=>hd(f,p)===1):ENTRY[b.e][u.s]).forEach(p=>{const h=ground(b,p),up=f&&edge(b,p,f),nat=native(u.n,h);if(h==="volcano"&&!nat)return;
 const slow=!nat&&(h==="bramble"||h==="drift"||(h==="sand"&&!fly)),shut=h==="tree"||(h==="bog"&&!nat)||!free(b,p);
@@ -146,7 +143,7 @@ function finish(g,loser,how){const b=g.b;b.u=b.u.filter(u=>u.dmg<pow(g,u));const
 if(loser===2){both.forEach(w=>w.c=[]);g.log.unshift(["draw"])}else{const L=both[loser],W=both[1-loser],pts=how==="time"?0:how==="flee"?Math.floor(b.start[1]/2):b.start[loser],old=g.s[W.o];L.c=[];g.s[W.o]+=pts;let ang=0;for(let k=Math.floor(old/100);k<Math.floor(g.s[W.o]/100)&&W.c.length<cap(g);k++){W.c.push((k+1)%5?"angel":"archangel");ang++}
 if(loser===0&&!b.reinf&&!(how==="yield"&&b.first[0]))W.due=1;if(loser===1&&how!=="flee"&&b.sum!==2)W.sm=1;g.log.unshift(["win",g.n[W.o],pts,how||"",ang,W.o,W.sym])}
 const out=[...new Set(both.filter(x=>x.dead).map(x=>x.o))];if(out.length)g.win=out.length>1?2:1-out[0];both.forEach(x=>delete x.dead);g.w=g.w.filter(x=>x.c.length&&!out.includes(x.o));g.b=null;g.ph=engs(g).length?2:3}
-function advance(g){const b=g.b;if(b.phase==="move"){const gone=b.u.filter(u=>u.s===b.side&&u.at&&u.moved),band=g.w[b.side?b.d:b.a];if(gone.length)g.log.unshift(["step",g.n[band.o],gone.map(u=>u.n),band.o,band.sym]);if(b.side===0&&b.sum===1)b.sum=3;if(b.first[b.side]&&b.one){b.u=b.u.filter(u=>u.s!==b.side||u.at||u.n!=="titan");b.first[b.side]=0}if(b.first[b.side]){b.u.forEach(u=>{if(u.s===b.side&&!u.at&&u.rf)b.start[u.s]-=val(g,u.n,g.w[u.s?b.d:b.a].o);if(u.s===b.side&&u.s&&!u.at&&u.rf)b.reinf=0});b.u=b.u.filter(u=>u.s!==b.side||u.at);b.first[b.side]=0}b.phase="strike";b.striker=b.side;b.u.forEach(u=>u.done=0);const cold=b.u.filter(u=>u.at&&ground(b,u.at)==="drift"&&!native(u.n,"drift"));cold.forEach(u=>u.dmg++);if(cold.length)g.log.unshift(["cold",cold.map(u=>u.n)])}
+function advance(g){const b=g.b;if(b.phase==="move"){const gone=b.u.filter(u=>u.s===b.side&&u.at&&u.moved),band=g.w[b.side?b.d:b.a];if(gone.length)g.log.unshift(["step",g.n[band.o],gone.map(u=>u.n),band.o,band.sym]);if(b.side===0&&b.sum===1)b.sum=3;if(b.first[b.side]){b.u.forEach(u=>{if(u.s===b.side&&!u.at&&u.rf)b.start[u.s]-=val(g,u.n,g.w[u.s?b.d:b.a].o);if(u.s===b.side&&u.s&&!u.at&&u.rf)b.reinf=0});b.u=b.u.filter(u=>u.s!==b.side||u.at);b.first[b.side]=0}b.phase="strike";b.striker=b.side;b.u.forEach(u=>u.done=0);const cold=b.u.filter(u=>u.at&&ground(b,u.at)==="drift"&&!native(u.n,"drift"));cold.forEach(u=>u.dmg++);if(cold.length)g.log.unshift(["cold",cold.map(u=>u.n)])}
 else if(b.striker===b.side)b.striker=1-b.side;
 else{if(!b.sum&&b.u.some(u=>u.s===1&&u.dmg>=pow(g,u)))b.sum=1;b.u=b.u.filter(u=>u.dmg<pow(g,u));b.phase="move";b.side=1-b.side;b.u.forEach(u=>{u.moved=0;delete u.still});if(b.side===1)b.round++}
 const slain=[b.a,b.d].map((k,s)=>g.w[k].c.includes("titan")&&!b.u.some(u=>u.s===s&&u.n==="titan"));if(slain[0]||slain[1])return finish(g,slain[0]&&slain[1]?2:slain[0]?0:1);
@@ -178,7 +175,7 @@ function settle(g){
   }
 }
 const half=w=>w.c.map((_,i)=>i).filter(i=>i%2);
-function canSplit(g,i){const w=g.w[i];return!g.cfg.one&&g.ph===0&&w.o===g.p&&(mustSplit(g,i)||(g.t>=2&&w.c.length>=4&&g.w.filter(x=>x.o===w.o).length<g.cfg.max))}
+function canSplit(g,i){const w=g.w[i];return g.ph===0&&w.o===g.p&&(mustSplit(g,i)||(g.t>=2&&w.c.length>=4&&g.w.filter(x=>x.o===w.o).length<g.cfg.max))}
 function splitOk(g,i,go){
   const w=g.w[i],n=go.length,m=w.c.length-n;
   if(n<2||m<2)return false;
