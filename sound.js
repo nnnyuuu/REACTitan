@@ -16,7 +16,7 @@ const Sound=(()=>{
   // a horn: the louder, the brighter
   const horn=(o,at,v,dur,f)=>{const i0=Math.round(at*RATE),n=Math.min(o.length-i0,Math.round((dur+.12)*RATE));let p=0;for(let i=0;i<n;i++){const t=i/RATE,e=Math.min(1,t/.06)*Math.min(1,Math.max(0,(dur+.12-t)/.16))*(1-.25*t/dur);p+=TAU*f*(1-.02*Math.exp(-t*40)+.003*Math.sin(TAU*5*t)*Math.min(1,t))/RATE;const c=2*Math.cos(p);let y=0,a=1,s=Math.sin(p),q=0;for(let k=1;k<8;k++){y+=a*s;a*=.72*e;const z=c*s-q;q=s;s=z}o[i0+i]+=v*.4*e*y}};
   const bell=(o,at,v,f)=>ring(o,at,v,[[f,.45,.6],[f*2.01,.28,.22],[f*3.02,.14,.12],[f*4.2,.06,.07]]);
-  // a wooden bar: the soft voice of the interface. All its notes belong to the scale of the music
+  // a wooden bar: the soft voice of the interface. Its notes (D, A) belong to the scale of the music
   const wood=(o,at,v,f)=>{ring(o,at,v,[[f,.085,.6],[f*2,.035,.1],[f*3.93,.014,.14]])};
   // one contact of a die: a very short crack, different each time, and the wood of the table (or the hand: soft) that answers
   const knock=(o,at,v,pitch,soft)=>{
@@ -37,7 +37,7 @@ const Sound=(()=>{
     return o;
   };
   const drum=(o,at,v,f)=>{thud(o,at,v,.32,f||135,(f||135)*.6);air(o,at,v*.35,.06,1100,500,.7)};
-  const D3=146.83,G3=196,A3=220,D4=293.66,F4=349.23,G4=392,A4=440,D5=587.33;
+  const D3=146.83,G3=196,A3=220,D4=293.66,FS4=369.99,G4=392,A4=440,D5=587.33;
 
   const FX={
     // the interface: a button, the main button of the moment, closing; then the turn that ends (down) and the one that begins (up)
@@ -64,7 +64,7 @@ const Sound=(()=>{
     hop(){const o=make(.55);[0,.22].forEach((t,i)=>{thud(o,t,.42,.15,i?105:92,52);air(o,t+.01,.4,.11,1400,700,.8,.15)});return o},
     split(){const o=make(1);wood(o,0,.6,A4);wood(o,.22,.45,D4);wood(o,.22,.45,D5);return o},
     recruit(){const o=make(1.7);horn(o,0,.42,.25,D4);horn(o,.33,.54,.95,A4);return o},
-    magic(){const o=make(1.9);[D4*2,F4*2,A4*2,D5*2,F4*4].forEach((f,i)=>bell(o,i*.11,.42,f));air(o,0,.25,.9,1500,5000,2,.5);return o},
+    magic(){const o=make(1.9);[D4*2,FS4*2,A4*2,D5*2,FS4*4].forEach((f,i)=>bell(o,i*.11,.42,f));air(o,0,.25,.9,1500,5000,2,.5);return o},
     angel(){const o=make(2.4);[D5,A4*2,D5*2,A4*4].forEach((f,i)=>bell(o,i*.19,.45,f));return o},
     battle(){const o=make(1.9);drum(o,0,.8,110);drum(o,.36,.8,110);drum(o,.54,.5,110);drum(o,.72,.9,100);horn(o,0,.5,.3,D3);horn(o,.36,.55,1.1,A3);horn(o,.36,.35,1.1,D3);return o},
     win(){const o=make(2.3);horn(o,0,.4,.18,D4);horn(o,.24,.42,.18,G4);horn(o,.48,.45,.18,A4);horn(o,.72,.5,1.15,D5);horn(o,.72,.28,1.15,A4);drum(o,.72,.5,110);return o},
@@ -75,54 +75,83 @@ const Sound=(()=>{
   const FIGHT=["dice","dices","blade","club","claw","arrow","fire","miss","fall","round","hop","battle","win","lose","triumph"];// the others belong to the interface
   const FIRE=["dragon","hydra","warlock"],BLADE=["titan","angel","archangel","guardian","centaur","ranger","warlock"],CLUB=["ogre","troll","cyclops","giant","colossus","minotaur","behemoth"];
 
-  // ---- music: an original tune in D dorian, three slow beats a bar, a background that never presses, for lute, recorder, a low drone and a frame drum
-  const BEAT=1.08,BAR=3;
-  const hz=n=>{const[,l,o]=/^([A-G])(\d)$/.exec(n);return 440*2**(({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[l]+12*o-57)/12)};
-  const CHORDS={Dm:"D3 A3 D4 F4",C:"C3 G3 C4 E4",Am:"A2 E3 A3 C4",F:"F2 C3 F3 A3",G:"G2 D3 G3 B3"};
+  // ---- music: an original tune in D major, like a slow air from a green country, then a wide landscape: whistle, harp, warm strings, a far horn, hardly any drum.
+  // Three slow beats a bar, a background that never presses. The harp never plays the tune and no note slides: with a drone, that sounded Asian to the owner
+  const BEAT=1,BAR=3,SCALE=["D","E","F#","G","A","B","C#"];
+  const hz=n=>{const[,l,s,o]=/^([A-G])(#?)(\d)$/.exec(n);return 440*2**(({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[l]+(s?1:0)+12*o-57)/12)};
+  // for the harp (four notes, going up) and the strings
+  const CHORDS={D:["D3 A3 D4 F#4","D3 A3 D4 F#4"],G:["G2 D3 G3 B3","G2 D3 B3 G4"],A:["A2 E3 A3 C#4","A2 E3 C#4 E4"],Bm:["B2 F#3 B3 D4","B2 F#3 D4 F#4"],Em:["E3 B3 E4 G4","E3 B3 E4 G4"],C:["C3 G3 C4 E4","C3 G3 E4 G4"]};
   // one bar after another: a note and its length in beats
   const TUNES={
-    A:["Dm C Dm Am F C G Dm","D4 1 F4 .5 G4 .5 A4 1  G4 1.5 F4 .5 E4 1  F4 1 A4 .5 B4 .5 C5 1  A4 3  C5 1.5 D5 .5 C5 1  G4 1 A4 .5 G4 .5 E4 1  G4 1 F4 .5 E4 .5 D4 1  D4 3"],
-    B:["F C Dm Am F G Am Dm","A4 1 C5 1 D5 1  E5 1.5 D5 .5 C5 1  D5 1 A4 1 F4 1  E4 2 A4 1  C5 1 A4 .5 C5 .5 D5 1  B4 1.5 A4 .5 G4 1  A4 1 G4 .5 F4 .5 E4 1  D4 3"],
-    C:["Dm Dm C C G G Am Dm","A4 3  D5 2 C5 1  G4 3  E4 2 G4 1  B4 2 A4 1  G4 2 D4 1  E4 1 G4 1 E4 1  D4 3"]
+    // home, then the road that climbs, then the old songs
+    A:["D G D A Bm G A D","F#4 1.5 G4 .5 A4 1  B4 1 D5 1.5 B4 .5  A4 2 F#4 1  E4 2 F#4 .5 G4 .5  F#4 1 B4 1.5 C#5 .5  D5 1 B4 1 G4 1  A4 1.5 G4 .5 E4 1  D4 3"],
+    B:["G D Em Bm G D A D","B4 1 D5 1.5 C#5 .5  D5 1 A4 2  G4 1 B4 1.5 A4 .5  F#4 3  G4 1 A4 .5 B4 .5 D5 1  F#5 1.5 E5 .5 D5 1  E5 1 C#5 1 A4 1  D5 3"],
+    C:["Bm G D A Em C A D","B4 2 F#4 1  G4 1 A4 1 B4 1  A4 2 F#4 .5 G4 .5  E4 3  G4 2 A4 .5 B4 .5  C5 1.5 B4 .5 G4 1  A4 2 E4 1  F#4 3"]
   };
-  // each time through: the tune, who plays it (f recorder, l lute), how the lute goes with it (0 quiet, 1 flowing), the drum
-  const FORM=[["A","l",0,0],["A","f",1,0],["C","f",0,0],["B","l",0,0],["A","f",1,1],["C","l",0,0],["B","f",1,1]];
-  // the whole piece: [beat, instrument, frequency, beats, level], in the order of time
+  // each time through: the tune, who plays it (f whistle, h horn, an octave lower), how the harp goes with it (0 quiet, 1 flowing), the drum
+  const FORM=[["A","f",0,0],["A","f",1,0],["C","h",0,0],["B","f",1,0],["C","h",1,1],["B","fh",1,1],["A","f",0,0]];
+  // the whole piece: [beat, instrument, frequency (a chord for the strings), beats, level], in the order of time
   const score=()=>{
     const out=[];let at=0;
-    const chord=(c,flow)=>{const[a,b,d,e]=CHORDS[c].split(" ").map(hz);out.push([at,"l",a,0,.62]);if(flow)[b,d,e,d,b].forEach((f,i)=>out.push([at+.5+i*.5,"l",f,0,i===1||i===3?.28:.22]));else[[1,b],[2,d],[2.05,e]].forEach(([t,f])=>out.push([at+t,"l",f,0,.24]))};
-    for(let i=0;i<2;i++){chord("Dm",i);at+=BAR}
+    const chord=(c,flow,v)=>{
+      const[a,b,d,e]=CHORDS[c][0].split(" ").map(hz);out.push([at,"s",c,BAR,v||.16],[at,"l",a,0,.4]);
+      (flow?[[.5,b],[1,d],[1.5,e],[2,d],[2.5,b]]:[[1,b],[2,d]]).forEach(([t,f])=>out.push([at+t,"l",f,0,t===1.5?.26:.21]));
+      at+=BAR;
+    };
+    ["D","G","D","A"].forEach(c=>chord(c,0));
     FORM.forEach(([k,who,flow,beaten])=>{
-      const[chords,notes]=TUNES[k],l=notes.split(/\s+/),from=at;
-      out.push([from,"d",0,0,.24]);
-      chords.split(" ").forEach(c=>{chord(c,flow);if(beaten)out.push([at,"t",0,0,.16]);at+=BAR});
-      for(let i=0,t=from;i<l.length;i+=2){const n=+l[i+1];if(who.includes("f"))out.push([t,"f",hz(l[i]),n,.28]);if(who.includes("l"))out.push([t,"l",hz(l[i])*2,0,who==="l"?.42:.2]);t+=n}
+      const[chords,notes]=TUNES[k],l=notes.split(/\s+/);let t=at;
+      for(let i=0;i<l.length;i+=2){
+        const n=+l[i+1];
+        if(who.includes("h"))out.push([t,"h",hz(l[i])/2,n,who==="h"?.3:.17]);
+        if(who.includes("f")){
+          // long notes of the whistle begin with a quick touch of the note above
+          const g=n>=1.5&&n<3?.09:0,name=l[i].slice(0,-1),o=+l[i].slice(-1),j=SCALE.indexOf(name);
+          if(g)out.push([t,"f",hz(SCALE[(j+1)%7]+(name==="B"?o+1:o)),g,.17]);
+          out.push([t+g,"f",hz(l[i]),n-g,.25]);
+        }
+        t+=n;
+      }
+      chords.split(" ").forEach(c=>{if(beaten)out.push([at,"t",0,0,.17],[at+2,"t",0,0,.08]);chord(c,flow,who==="h"?.19:.16)});
     });
-    out.push([at,"l",hz("D3"),0,.6],[at+.08,"l",hz("A3"),0,.4],[at+.16,"l",hz("D4"),0,.4]);
+    out.push([at,"s","D",BAR,.16],...["D3","A3","D4","F#4"].map((n,i)=>[at+i*.12,"l",hz(n),0,.35]));
     return{notes:out.sort((a,b)=>a[0]-b[0]),beats:at+12};
   };
-  // a plucked string (Karplus-Strong): a short noise that goes round and softens; the filter with c keeps it in tune
+  // a harp string (Karplus-Strong), plucked near the middle: a short noise that goes round and softens; the filter with c keeps it in tune
   const pluck=f=>{
-    const len=RATE/f-.5,N=Math.floor(len-.1),d=len-N,c=(1-d)/(1+d),keep=.001**(1/(f*(f<200?5:3.8))),o=make(f<200?4.2:3),s=new Float32Array(N);
-    let a=0,b=0,m=0;for(let i=0;i<N*2;i++){a+=(Math.random()*2-1-a)*.26;b+=(a-b)*.5;if(i>=N){s[i-N]=b;m+=b/N}}
-    const pick=Math.max(1,Math.round(N*.22)),w=s.map((x,i)=>x-m-.8*(s[(i+N-pick)%N]-m));
-    let last=0,x1=0,y1=0,top=0;for(let i=0,j=0;i<o.length;i++){const x=w[j],y=keep*.5*(x+last);last=x;const z=c*y+x1-c*y1;x1=y;y1=z;w[j]=z;j=j+1===N?0:j+1;o[i]=x*Math.min(1,i/30);top=Math.max(top,Math.abs(o[i]))}
+    const len=RATE/f-.5,N=Math.floor(len-.1),d=len-N,c=(1-d)/(1+d),keep=.001**(1/(f*(f<200?5:4))),o=make(f<200?4.2:3.2),s=new Float32Array(N);
+    let a=0,b=0,m=0;for(let i=0;i<N*2;i++){a+=(Math.random()*2-1-a)*.2;b+=(a-b)*.35;if(i>=N){s[i-N]=b;m+=b/N}}
+    const pick=Math.max(1,Math.round(N*.42)),w=s.map((x,i)=>x-m-.7*(s[(i+N-pick)%N]-m));
+    let last=0,x1=0,y1=0,top=0;for(let i=0,j=0;i<o.length;i++){const x=w[j],y=keep*.5*(x+last);last=x;const z=c*y+x1-c*y1;x1=y;y1=z;w[j]=z;j=j+1===N?0:j+1;o[i]=x*Math.min(1,i/60);top=Math.max(top,Math.abs(o[i]))}
     return done(o.map(x=>x*.8/top));
   };
-  const pipe=(f,beats)=>{
-    const dur=beats*BEAT*.96,o=make(dur+.12);let p=0,a=0;
-    for(let i=0;i<o.length;i++){const t=i/RATE,e=Math.min(1,t/.14)*Math.min(1,Math.max(0,(dur+.12-t)/.3)),v=Math.min(1,Math.max(0,(t-.25)/.4));p+=TAU*f*(1+.0035*v*Math.sin(TAU*4.3*t)-.008*Math.exp(-t*45))/RATE;a+=(Math.random()*2-1-a)*.25;o[i]=e*(.5+.05*v*Math.sin(TAU*4.8*t))*(Math.sin(p)+.16*Math.sin(2*p)+.09*Math.sin(3*p)+.035*a)}
+  // a held note: harmonics (each fades faster than the one before when soft), seconds to rise and to fall, vibrato, breath
+  const held=(f,beats,parts,rise,fall,wave,breath)=>{
+    const dur=beats*BEAT,o=make(dur+fall);let p=0,a=0;
+    for(let i=0;i<o.length;i++){
+      const t=i/RATE,e=Math.min(1,t/Math.min(rise,dur*.6))*Math.min(1,Math.max(0,(dur+fall-t)/(fall*1.4))),v=Math.min(1,Math.max(0,(t-.35)/.6));
+      p+=TAU*f*(1+wave*v*Math.sin(TAU*4.9*t))/RATE;a+=(Math.random()*2-1-a)*.3;
+      const c=2*Math.cos(p);let s=Math.sin(p),q=0,y=breath*a,k=e;for(const x of parts){y+=x*k*s;k*=.55+.45*e;const z=c*s-q;q=s;s=z}
+      o[i]=.55*y*(1+.06*v*Math.sin(TAU*4.9*t+1));
+    }
+    return done(o);
+  };
+  const whistle=(f,beats)=>held(f,beats,[1,.22,.12,.03],.07,.14,.003,.05);
+  const brass=(f,beats)=>held(f,beats,[.75,.5,.33,.2,.11,.06],.22,.35,.0015,.015);
+  // strings, several players a little apart on each note; a chord rises slowly and melts into the next
+  const strings=name=>{
+    const rate=RATE/2,long=BAR*BEAT+1.3,o=make(long,rate);
+    CHORDS[name][1].split(" ").map(hz).forEach((f,n)=>[-.0028,.0004,.0031].forEach((off,j)=>{for(let k=1;k<8;k++){const g=f*k*(1+off),w=TAU*g/rate,a=.16/(k*(1+(g/950)**2)**.5)*(n===3?.7:1),c=2*Math.cos(w),h=k*1.7+j*2.1+n;let y=a*Math.sin(h),z=a*Math.sin(h-w);for(let i=0;i<o.length;i++){o[i]+=y;const q=c*y-z;z=y;y=q}}}));
+    for(let i=0;i<o.length;i++){const t=i/rate;o[i]*=Math.sin(Math.PI/2*Math.min(1,t/1.2,(long-t)/1.3))}
     return o;
   };
-  // the drone lasts eight bars and overlaps the next one
-  const drone=()=>{const rate=RATE/2,long=(8*BAR+2)*BEAT,o=make(long,rate);[[D3,1],[A3,.6]].forEach(([f,v])=>[-.35,.3].forEach(off=>{for(let k=1;k<6;k++){const w=TAU*(f+off)*k/rate,a=.16*v/k**1.4,c=2*Math.cos(w);let y=a*Math.sin(k),z=a*Math.sin(k-w);for(let i=0;i<o.length;i++){o[i]+=y;const n=c*y-z;z=y;y=n}}}));for(let i=0;i<o.length;i++){const t=i/rate;o[i]*=Math.min(1,t/2.1,(long-t)/2.1)}return o};
   const skin=()=>{const o=make(.5);thud(o,0,.8,.42,105,68);air(o,0,.25,.07,600,300,.6);return o};
   // no click at the end
   const done=o=>{const n=Math.min(400,o.length);for(let i=0;i<n;i++)o[o.length-1-i]*=i/n;return o};
-  const draw={fx:k=>done(FX[k]()),l:pluck,f:pipe,d:drone,t:skin};
+  const draw={fx:k=>done(FX[k]()),l:pluck,f:whistle,h:brass,s:strings,t:skin};
 
   // ---- playing
-  const KEY={music:"titan2Music",fight:"titan2Fight",ui:"titan2Interface"},START={music:40,fight:70,ui:60},FULL={music:1.4,fight:1.1,ui:1.1};
+  const KEY={music:"titan2Music",fight:"titan2Fight",ui:"titan2Interface"},START={music:40,fight:70,ui:60},FULL={music:1.7,fight:1.1,ui:1.1};
   const vol={};for(const k in KEY){const v=store(KEY[k]);vol[k]=v===null||v===undefined||isNaN(+v)?START[k]:Math.max(0,Math.min(100,+v))}
   const gain=k=>FULL[k]*(vol[k]/100)**2;// the ear hears it as regular
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext,hidden=()=>document.hidden,bank={},lastAt={},MANY=3;
@@ -143,7 +172,7 @@ const Sound=(()=>{
       const[beat,who,f,beats,v]=piece.notes[next];let at=zero+beat*BEAT;
       if(at<now){zero+=now+.05-at;at=now+.05}
       if(at>now+1.3)return;
-      start(load(who+f+"."+beats,who==="d"?RATE/2:RATE,()=>draw[who](f,beats)),out.music,at+(who==="d"?0:rnd(0,.012)),v*rnd(.9,1.06));
+      start(load(who+f+"."+beats,who==="s"?RATE/2:RATE,()=>draw[who](f,beats)),out.music,at+(who==="s"?0:rnd(0,.012)),v*rnd(.9,1.06));
       if(++next===piece.notes.length){next=0;zero+=piece.beats*BEAT}
     }
   };
