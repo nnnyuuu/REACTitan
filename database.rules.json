@@ -9,6 +9,26 @@
         "s": { ".validate": "newData.isString() && newData.val().length < 20000" },
         "$other": { ".validate": false }
       }
+    },
+    "stats": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "$id.length <= 60 && newData.hasChildren(['d', 'n', 'w', 't'])",
+        "d": { ".validate": "newData.isNumber()" },
+        "n": {
+          ".validate": "newData.hasChildren(['0', '1'])",
+          "$seat": { ".validate": "($seat === '0' || $seat === '1') && newData.isString() && newData.val().length <= 20" }
+        },
+        "b": {
+          ".validate": "newData.hasChildren(['0', '1'])",
+          "$i": { ".validate": "($i === '0' || $i === '1') && newData.isNumber()" }
+        },
+        "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+        "t": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 1000" },
+        "q": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
     }
   }
 }
