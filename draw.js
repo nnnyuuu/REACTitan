@@ -2,6 +2,7 @@
 const h=React.createElement,{useState,useEffect,useRef}=React;
 const ART={};
 const ICON={
+  map:"M2 5.500L7.700 3.200V18.200L2 20.500ZM9.200 3.200L14.800 5.600V20.600L9.200 18.200ZM16.300 5.600L22 3.300V18.300L16.300 20.600Z",
   log:"M3 4H6V7H3ZM8.500 4.300H21V6.700H8.500ZM3 10.500H6V13.500H3ZM8.500 10.800H21V13.200H8.500ZM3 17H6V20H3ZM8.500 17.300H21V19.700H8.500Z",learn:"M12 3L23.500 9 12 15 0.500 9ZM5 13.200L12 16.900 19 13.200V18Q12 23 5 18Z",die:"M5 2H19Q22 2 22 5V19Q22 22 19 22H5Q2 22 2 19V5Q2 2 5 2ZM5.6 7.5A1.9 1.9 0 1 0 9.4 7.5A1.9 1.9 0 1 0 5.6 7.5ZM10.1 12A1.9 1.9 0 1 0 13.9 12A1.9 1.9 0 1 0 10.1 12ZM14.6 16.5A1.9 1.9 0 1 0 18.4 16.5A1.9 1.9 0 1 0 14.6 16.5Z",sound:"M2 9H6L12 4V20L6 15H2ZM14.500 8.200Q18 12 14.500 15.800L16 17.200Q20.700 12 16 6.800ZM17.600 5.200Q23 12 17.600 18.800L19.100 20.200Q25.500 12 19.100 3.800Z",gear:"M10 1H14L14.700 4.200 16.900 5.100 19.700 3.400 22 6.900 20 9.300 20.300 12 23 14 21.300 17.600 18 17.300 16.200 19 16 22.500H12.200L10.800 19.600 8.300 18.900 5.300 20.500 2.600 17.500 4.200 14.600 3.600 12.200 1 10.500 2.400 6.700 5.700 6.700 7.500 4.700ZM12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z",
   home:"M12 2L23 11.500 21.300 13.300 20 12.200V22H14V15H10V22H4V12.200L2.700 13.300 1 11.500Z",flag:"M4 2H6.500V3H21L17.500 8.500 21 14H6.500V22H4Z",
   foot:"M9.5 12.6C9.8 15.6 8 16.6 8.4 19.6C8.7 23.2 3.8 23.4 3.8 19.8C3.8 17 2.3 15.6 2.5 13C2.8 10 9.2 9.6 9.5 12.6ZM6.95 8.3A1.55 1.8 0 1 0 10.05 8.3A1.55 1.8 0 1 0 6.95 8.3ZM4.45 8.2A1.05 1.25 0 1 0 6.55 8.2A1.05 1.25 0 1 0 4.45 8.2ZM2.35 9.2A0.95 1.1 0 1 0 4.25 9.2A0.95 1.1 0 1 0 2.35 9.2ZM14.3 7.2C14 10.2 15.8 11.2 15.4 14.2C15.1 17.8 20 18 20 14.4C20 11.6 21.5 10.2 21.3 7.6C21 4.6 14.6 4.2 14.3 7.2ZM13.75 2.9A1.55 1.8 0 1 0 16.85 2.9A1.55 1.8 0 1 0 13.75 2.9ZM17.25 2.8A1.05 1.25 0 1 0 19.35 2.8A1.05 1.25 0 1 0 17.25 2.8ZM19.55 3.8A0.95 1.1 0 1 0 21.45 3.8A0.95 1.1 0 1 0 19.55 3.8Z",dragon:"M2 23C1.500 15 4 9.500 9 7.500L3.500 2 12.500 5.500 12 1 16.500 6.300C19.500 7 22 9.500 23.500 13L21.800 15.500 14.500 14.800 21 17.300 18.500 19.500C15.500 19.800 13 19.300 11.300 18.200C10.500 19.800 10.800 21.500 11.800 23ZM14.300 9.300L15.200 11.600 18.300 11Z",recruit:"M9 2A4.500 4.500 0 1 0 9 11A4.500 4.500 0 1 0 9 2ZM1 22Q1 13 9 13Q17 13 17 22ZM17.500 4H20V7.500H23.500V10H20V13.500H17.500V10H14.500V7.500H17.500Z",
@@ -48,6 +49,7 @@ const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
 const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
 
+// --mx, --my on the buttons: from the frame to the whole map, for the interface where they sit in its corner
 // Size of the drawing of the map
 const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
 // The map in its own frame: it scrolls, or is dragged with the mouse, and zooms with two fingers, the wheel or the buttons. Nothing else on the screen moves.
@@ -74,7 +76,9 @@ function MapView({points,draw}){
     };requestAnimationFrame(step);
   };
   useEffect(()=>{
-    const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
+    const e=el.current,size=()=>{
+      // the padding of the frame is what floats over the map: the whole map fits inside, and goes under it once enlarged
+      const c=getComputedStyle(e),l=[e.offsetWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),e.offsetHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)];setBox(o=>o&&o[0]===l[0]&&o[1]===l[1]?o:l)};size();
     const watch=new ResizeObserver(size);watch.observe(e);let from=null;
     const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
     const start=v=>{if(glide.current){glide.current=null;zoomTo(now.current.z,0,0)}from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
@@ -99,9 +103,9 @@ function MapView({points,draw}){
       return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
     e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   },[points+"",fit>0,MAP]);
-  const by=k=>()=>box&&glideTo(k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  const by=k=>()=>box&&glideTo(k,el.current.clientWidth/2,el.current.clientHeight/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
   return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
-    h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
+    h("div",{className:"zoom",style:box?{"--mx":(box[0]-W*fit)/2+"px","--my":(box[1]-H*fit)/2+"px"}:undefined},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
 }
 // the map. P: lands the selected warband can reach
 // spot: the land where the other side acts, {at,o}. aimed: the land tapped once, a second tap goes there

@@ -172,13 +172,10 @@ const Sound=(()=>{
     const end=ctx.createDynamicsCompressor(),hall=ctx.createConvolver(),n=Math.round(2.4*ctx.sampleRate),room=ctx.createBuffer(2,n,ctx.sampleRate);
     for(let c=0;c<2;c++){const o=room.getChannelData(c);let a=0;for(let i=0;i<n;i++){a+=(Math.random()*2-1-a)*(.5-.35*i/n);o[i]=a*(1-i/n)**3.2}}
     hall.buffer=room;hall.connect(end);end.connect(ctx.destination);out={};
-    for(const[k,wet]of[["music",.3],["fight",.14],["ui",.14]]){
-      out[k]=ctx.createGain();out[k].gain.value=k==="music"?0:gain(k);const w=ctx.createGain();w.gain.value=wet;w.connect(hall);let from=out[k];
-      // the low part of the music is thinned, and does not echo at all: together they made a dull hum
-      const cut=(node,f)=>{const c=ctx.createBiquadFilter();c.type="highpass";c.frequency.value=f;node.connect(c);return c};
-      if(k==="music"){from=cut(from,75);cut(from,260).connect(w)}else from.connect(w);
-      from.connect(end);
-    }
+    // the noises of the game sound as in a room; the music has no echo at all (the owner does not want any) and its lowest part is thinned, against a dull hum
+    const wet=ctx.createGain();wet.gain.value=.14;wet.connect(hall);
+    for(const k of["music","fight","ui"]){out[k]=ctx.createGain();out[k].gain.value=k==="music"?0:gain(k);if(k!=="music"){out[k].connect(wet);out[k].connect(end)}}
+    const thin=ctx.createBiquadFilter();thin.type="highpass";thin.frequency.value=75;out.music.connect(thin);thin.connect(end);
   };
   // the notes are sent a little ahead, so that a busy page does not break the rhythm
   const feed=()=>{
