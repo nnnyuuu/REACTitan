@@ -3,7 +3,7 @@
 // first: the text comes in a popup of its own; after OK only the frame stays. For targets in tall windows, which a bubble would hide.
 // free: the same popup, then the player does it alone, with nothing blocked, until (until) is true.
 // pop steps are shown by the window of the main action (todo in app.js), with their text (x) in it.
-// band: the warband whose creatures are shown, on computers.
+// band: the warband whose creatures are shown.
 // auto steps are played for the bot; wait steps show nothing. It uses the real rules and screens: nothing here is a copy of the game.
 // In the battle the player rolls well and the bot badly, whatever is played.
 function tutoDice(g,fn){
@@ -40,9 +40,9 @@ const TUTO=[
   // round 1 (from a jungle, so that a tower is one step away in round 2): what is on the screen, then a first move
   {next:1,t:()=>tr("Bienvenue !","Welcome!"),x:()=>tr("Une partie très courte, en trois tours. Suivez le cadre magenta : c’est là qu’il faut regarder ou toucher. Pour quitter, utilisez le menu en haut à gauche.","A very short game, in three rounds. Follow the magenta frame: that is where to look or tap. To leave, use the menu at the top left.")},
   {next:1,at:landAt(4),t:()=>tr("Vous êtes ici","You are here"),x:()=>tr("Cet emblème mauve est votre compagnie, un groupe de créatures qui voyagent ensemble.","This purple emblem is your warband, a group of creatures that travel together.")},
-  {next:1,at:".dock .bands,.troops",band:0,t:()=>tr("Vos créatures","Your creatures"),x:()=>tr("À gauche la force, à droite l’habileté. Le titan est votre chef : s’il meurt, vous perdez. Votre but est d’éliminer le titan adverse.","Power on the left, skill on the right. The titan is your leader: if it dies, you lose. Your goal is to defeat the enemy titan.")},
+  {next:1,at:".troops",band:0,t:()=>tr("Vos créatures","Your creatures"),x:()=>tr("À gauche la force, à droite l’habileté. Le titan est votre chef : s’il meurt, vous perdez. Votre but est d’éliminer le titan adverse.","Power on the left, skill on the right. The titan is your leader: if it dies, you lose. Your goal is to defeat the enemy titan.")},
   {at:landAt(13),until:(g,u)=>u.sel===1,t:()=>tr("L’adversaire","The enemy"),x:()=>tr("Le bot est ici, en cyan. Touchez sa compagnie.","The bot is here, in cyan. Tap its warband.")},
-  {next:1,at:".dock .bands,.troops",band:1,clear:1,t:()=>tr("Créatures cachées","Hidden creatures"),x:()=>tr("Vous voyez combien de créatures il a, mais pas lesquelles. Lui non plus ne voit pas les vôtres.","You see how many creatures it has, but not which ones. It cannot see yours either.")},
+  {next:1,at:".troops",band:1,clear:1,t:()=>tr("Créatures cachées","Hidden creatures"),x:()=>tr("Vous voyez combien de créatures il a, mais pas lesquelles. Lui non plus ne voit pas les vôtres.","You see how many creatures it has, but not which ones. It cannot see yours either.")},
   {next:1,at:".guides button:nth-child(1)",t:()=>tr("Aide : Mouvement","Help: Movement"),x:()=>tr("Un doute sur un déplacement ou une flèche ? La réponse est ici.","Not sure about a move or an arrow? The answer is here.")},
   {next:1,at:".guides button:nth-child(2)",t:()=>tr("Aide : Créatures","Help: Creatures"),x:()=>tr("Toutes les créatures du jeu, avec leur force et leurs pouvoirs.","Every creature of the game, with its strength and powers.")},
   {next:1,at:".guides button:nth-child(3)",t:()=>tr("Aide : Recrutement","Help: Recruiting"),x:()=>tr("Quelle créature obtenir, sur quelle case.","Which creature you can get, and on which land.")},
@@ -107,8 +107,8 @@ function Coach({step,aside,go,end}){
       const e=el(),win=e&&e.closest(".sheet");if(!e||(win&&tries++<15&&win.getAnimations&&win.getAnimations().some(x=>x.playState!=="finished"))){last="";return setBox(null)}
       const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,now=[r.left,r.top,r.width,r.height,W,H].map(Math.round)+"";
       if(now!==last){last=now;return setBox(null)}
-      const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides,.crew,.troops"),menu=document.querySelector(W>=900?".side":".top"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
-      const own=b&&b.getBoundingClientRect(),at=b?tutoPlace(r,[own.width,own.height],W,H,[home&&!(W>=900&&home.matches(".stage"))&&rect(home,2),menu&&rect(menu,1)].filter(Boolean)):null;
+      const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides,.crew,.troops"),menu=document.querySelector(".side"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
+      const own=b&&b.getBoundingClientRect(),at=b?tutoPlace(r,[own.width,own.height],W,H,[home&&!home.matches(".stage")&&rect(home,2),menu&&rect(menu,1)].filter(Boolean)):null;
       const next=[r.left,r.top,r.width,r.height,...(at||[])].map(Math.round);
       setBox(o=>o&&o+""===next+""?o:next);
     };

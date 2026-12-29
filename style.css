@@ -47,7 +47,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-act
 .tile.back{background:var(--raise);height:86px;justify-content:center;border-color:var(--line)}
 .mini{width:34px;height:34px;flex:none;border-radius:7px;background:var(--paper);color:var(--ink);display:grid;place-items:center;padding:2px}.mini i{font-size:16px}
 .emblem{width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;border:2px solid #fff3}.emblem svg{width:21px}
-.bands{display:grid;gap:6px;min-width:0}.crew{flex:none;align-self:stretch;display:flex;flex-direction:column;gap:10px;overflow-y:auto;scrollbar-width:none;padding:2px}.crew>div{display:grid;gap:4px}.foes{border-top:1px solid var(--line);padding-top:10px}.crew button{display:flex;align-items:center;gap:3px;min-width:50px;min-height:44px;padding:3px 4px;background:var(--panel);border:2px solid transparent;border-left:4px solid var(--who);border-radius:9px}.crew small{font-size:13px;font-weight:700;min-width:9px}.crew .ready{border-color:var(--gold) var(--gold) var(--gold) var(--who)}.crew .on{background:var(--raise);border-color:#fff #fff #fff var(--who)}
+.crew{flex:none;align-self:stretch;display:flex;flex-direction:column;gap:10px;overflow-y:auto;scrollbar-width:none;padding:2px}.crew>div{display:grid;gap:4px}.foes{border-top:1px solid var(--line);padding-top:10px}.crew button{display:flex;align-items:center;gap:3px;min-width:50px;min-height:44px;padding:3px 4px;background:var(--panel);border:2px solid transparent;border-left:4px solid var(--who);border-radius:9px}.crew small{font-size:13px;font-weight:700;min-width:9px}.crew .ready{border-color:var(--gold) var(--gold) var(--gold) var(--who)}.crew .on{background:var(--raise);border-color:#fff #fff #fff var(--who)}
 .hidden-band,.offer{display:flex;align-items:center;gap:10px;min-width:0}.offer .tiles{min-width:0}.about{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--raise);border-left:4px solid var(--who);font-size:13px}.about .mini{width:46px;height:46px}.about h3{font-size:16px;display:flex;align-items:center;gap:6px}.about p{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--soft)}.about p span{display:flex;align-items:center;gap:4px}.about p b{color:var(--text)}.about .icon{width:14px;height:14px}.about .hurt b{color:#ff8f87}.event .mini+.mini{margin-left:-4px}
 
 /* events and dice */
@@ -113,18 +113,7 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
 
 @media(max-height:700px) and (max-width:899px){.way .pic{width:30px;height:30px}.ways p{font-size:12px;line-height:1.25}.ways{gap:3px}}
 @media(max-height:620px) and (max-width:899px){.pic{width:36px;height:36px}.say p{font-size:13px}}
-/* on phones the warbands are in a row above the map: yours on the left, the enemy's on the right */
-@media(max-width:899px){.crew{align-self:auto;flex-direction:row;justify-content:space-between;gap:6px;padding:3px 4px 0;overflow:auto hidden}
-  /* an L that follows the corner of the map, so that no land is hidden */
-  .game:not(.in-battle) .guides button{grid-row:2}.game:not(.in-battle) .guides .only{grid-area:1/1}
-  /* in battle the corners belong to the ways in: the icons go in a row under the board */
-  .arena{display:contents}.in-battle .crew,.in-battle .steps,.in-battle .game-round{display:none}
-  /* hidden, not removed: the map keeps its place for after the battle */
-  .in-battle .map-view{position:absolute;inset:4px;visibility:hidden}
-  .in-battle .stage{padding-bottom:46px}.in-battle .guides{grid-template-columns:repeat(4,40px);bottom:3px}.in-battle .terrain{left:auto;right:6px;bottom:5px}
-  .swap{position:absolute;left:190px;bottom:6px;width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--gold)}.swap span{display:none}.in-battle .swap{bottom:3px}
-  .crew>div{display:flex;gap:2px}.crew button{min-width:0;min-height:40px;padding:2px;gap:2px;border-width:2px;border-left-width:3px}.crew button>:first-child{width:23px;height:23px}.crew small{font-size:12px;min-width:8px}.foes{border-top:0;padding-top:0}}
-@media(min-width:900px){
+/* the players and their warbands */
   .top .chip:nth-child(2){grid-row:2;margin-top:4px}.top .chip:last-child{grid-row:4;margin-top:12px}
   .side>.top,.side>.crew{display:contents}
   .side .chip{grid-column:1/-1;flex-direction:row-reverse;gap:0;padding:0;background:none;box-shadow:none;overflow:visible}.side .chip span{display:none}
@@ -141,29 +130,16 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
   .dock .outcome,.dock .say.turn,.dock .feed{animation-name:appear}@keyframes appear{from{opacity:0}}
   /* the time left before the action is done: across the screen, at the very top. The box must not be positioned nor animated, or the bar would follow it */
   .dock .scene.box{position:static;animation:none}.dock .timer{top:0;bottom:auto;height:5px;z-index:4}
+@media(min-width:900px){
   .dock .tiles{flex-wrap:wrap}.tile{flex-basis:78px;width:78px}.pic{width:58px;height:58px}.tile b{font-size:12px}.say h2{font-size:24px}.say p{font-size:16px}
   .actions .tool{flex-basis:54px}.tool small{display:none}
   .veil{align-items:center}.sheet{width:min(560px,90vw);border-radius:18px;border:1px solid var(--line);max-height:90vh}.sheet.large{width:90vw;max-width:1300px}.large .lands{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 }
-/* phones: a lower panel, so that the map is larger; a little higher in battle, where the board needs less */
-@media(max-width:899px){
-  .dock{height:clamp(250px,38dvh,300px);gap:6px;padding:7px 10px calc(8px + env(safe-area-inset-bottom)) 8px}.in-battle .dock{height:clamp(232px,36dvh,290px);gap:5px}.in-battle .dock .tiles{padding:3px 2px;flex:none}
-  .say h2{font-size:17px;line-height:1.25}.say p{font-size:13px;line-height:1.3}.dock .scroll{gap:6px}
-  .dock .tile{padding:3px;flex-shrink:0}.dock .way .tile{flex-shrink:1}.dock .tile .pic{width:34px;height:34px}.dock .ways p{font-size:12px;line-height:1.25}
-  .dock .actions,.dock .actions .btn{min-height:46px}.dock .actions:empty{display:none}
-  .dock .about{padding:3px 9px;gap:9px}.dock .about .mini{width:42px;height:42px}.dock .about h3{font-size:15px;line-height:1.2}.dock .about h3 .emblem{width:18px;height:18px}.dock .about h3 .emblem svg{width:13px}.dock .about p{font-size:12px;line-height:1.3;gap:0 9px}
-  .dock .event{padding:4px 8px;font-size:13px;line-height:1.25}.dock .event .emblem,.dock .scene .feed .emblem{width:22px;height:22px}.dock .moved{font-size:12px;gap:3px 4px;padding:3px 8px}.dock .moved .who{margin-right:2px}
-  .dock .scene.box{gap:5px}.dock .box .body{gap:4px}.dock .box h2{font-size:16px;line-height:1.2}.dock .scene.box h2 .emblem{width:24px;height:24px}.dock .box .soft{font-size:12px;line-height:1.25}.dock .box .btn{min-height:44px;padding-top:4px;padding-bottom:4px}
-  .dock .box .btn.before{min-height:36px;margin-top:4px}.dock .scene.box.roll:has(.before) .die{width:40px;height:40px}
-  /* the explanations of the tutorial are longer: they take the place of the steps of the turn */
-  .dock .box .note{font-size:13px;line-height:1.25}.dock:has(.box .note) .steps{display:none}
-}
 /* the ways in, around the battle board */
 .gate{pointer-events:none}.gate .sill{fill:none;stroke-width:5;stroke-linecap:round}.gate .in{stroke:#1d1012;stroke-width:1}.gate text{font-size:11px;font-weight:700;text-anchor:middle}.gate.shut .sill{stroke-width:3;opacity:.6}
 
-/* ---- computers: the map takes the whole screen, everything else floats over it.
-   The card of the actions has a fixed size: whose turn, what to do, the button. Nothing in it may make it grow */
-@media(min-width:900px){
+/* ---- the map takes the whole screen, everything else floats over it.
+   The card of the actions says only whose turn, what to do, and the button. On computers it has a fixed size: nothing in it may make it grow */
   .game{display:grid;position:relative;--glass:color-mix(in srgb,var(--panel) 93%,transparent);grid-template:minmax(0,1fr)/minmax(0,1fr)}
   .stage{grid-area:1/1;padding:0}.map{padding:calc(58px*var(--ui)) calc(140px*var(--ui)) 174px}
   /* in the corner of the map, whatever the zoom */
@@ -202,6 +178,46 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
   .in-battle .dock:has(>.scroll>.tiles){display:grid;grid-template:auto auto/minmax(0,1fr) 220px;align-content:center;gap:4px 18px}.dock:has(>.scroll>.tiles)>.actions{grid-area:1/2/3/3}.dock:has(>.scroll>.tiles)>.say{display:flex;align-items:baseline;gap:12px}.dock:has(>.scroll>.tiles)>.say h2{font-size:19px;white-space:nowrap}.dock:has(>.scroll>.tiles)>.say p{font-size:14px}
   .in-battle .actions:has(.tool:nth-of-type(3)) .main{flex-basis:100%}.in-battle .actions:has(.tool:nth-of-type(3)) .tool{flex:1}
   .box.hit .body{gap:4px;padding-block:4px}.box.hit .dice:has(.die:nth-child(10)){gap:4px}.box.hit .dice:has(.die:nth-child(10)) .die{width:22px;height:22px}.box.hit .outcome{display:flex;align-items:baseline;justify-content:center;gap:10px;min-height:26px}
+
+/* phones: the same, with other places and sizes. One row at the top (menu, help, latest actions, steps), the card at the bottom, as high as what it says */
+@media(max-width:899px){
+  .game{--top:calc(8px + env(safe-area-inset-top));--foot:calc(8px + env(safe-area-inset-bottom))}
+  .map{padding:calc(var(--top) + 48px) 62px 156px 6px}
+  .top .x,.help,.guides button{width:40px;height:40px}.top .x{top:var(--top);left:8px}.help{top:var(--top);left:52px}.guides{top:var(--top);left:96px}.guides.open button:not(.only){left:-88px;width:200px;height:44px}
+  .round{top:calc(var(--top) + 47px);left:8px}
+  .game>.steps{top:var(--top);left:144px;right:8px;width:auto;translate:none;height:40px;gap:4px;padding:5px 8px 0}.game>.steps li{flex:1 1 auto;padding-bottom:5px;font-size:12px}
+  .game>.swap{top:calc(var(--top) + 46px);left:auto;right:8px;height:34px;padding:0 11px;font-size:13px}
+  .net{top:calc(var(--top) + 84px);width:max-content;max-width:calc(100% - 16px)}
+  .side{margin-bottom:104px;max-height:calc(100% - 210px);padding:4px 6px 4px 4px}
+  .dock{width:calc(100% - 16px);max-width:440px;height:auto;min-height:128px;max-height:60dvh;margin-bottom:var(--foot);flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:10px 12px}
+  .dock>.say,.dock>.scroll,.dock>.actions{flex:none}.dock>.say{text-align:center}.dock>.scroll{max-height:40dvh}.dock>.actions{flex-wrap:nowrap}.dock>.actions .btn:not(.tool){flex:1}
+  .say h2{font-size:18px}.say p{font-size:13.5px;line-height:1.3}.dock .btn,.actions{min-height:48px}
+  .dock .scene.box{height:auto;flex-direction:column;align-items:stretch;gap:8px}.dock .box .row{flex:none;flex-wrap:nowrap}.dock .box .row .main{flex:1}.dock .box .row .quiet{flex:0 1 auto}
+  .dock.near{width:min(372px,100% - 16px);margin-bottom:0;padding:10px 12px;transition:none;animation:appear .15s ease-out}
+  /* the creatures of the warband that was tapped: a row above the card, beside the column of the warbands */
+  .troops{place-self:end start;width:calc(100% - 72px);max-width:400px;margin:0 0 calc(var(--card,128px) + var(--foot) + 8px) 8px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 2px;padding:6px 6px}.troops header{flex:1 0 100%}.troops h3{display:flex;align-items:baseline;gap:8px}
+  .troop{position:relative;flex:1 1 calc(14.2% - 2px);max-width:62px;min-width:0;grid-template-columns:1fr 1fr;gap:0 6px;justify-items:center;padding:2px;font-size:10.5px}.troop .mini{grid-column:1/-1;width:38px;height:38px}.troop .mini+span{grid-column:1/-1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.troop i{font-size:13px}.troop b{position:absolute;top:0;left:2px;padding:0 5px;border-radius:8px;background:var(--gold);color:var(--ink);font-size:11px}
+  .zoom{right:auto;left:8px;bottom:calc(var(--card,128px) + var(--foot) + 8px)}.dock.near~.troops{display:none}.game:has(.troop):not(:has(.dock.near)) .map{padding-bottom:264px}.game:has(.troops) .zoom{display:none}
+  /* a battle: the board has the whole width, the players are named around it. The card keeps its height, so that the board never moves */
+  .in-battle .chip,.in-battle .crew{display:none}.arena{inset:calc(var(--top) + 84px) 4px calc(var(--foot) + 212px)}.in-battle .dock{width:calc(100% - 16px);height:204px}
+  .in-battle .dock:has(>.scroll>.tiles){display:flex;gap:6px}.dock:has(>.scroll>.tiles)>.say{display:block}.dock:has(>.scroll>.tiles)>.say h2{font-size:17px}.dock:has(>.scroll>.tiles)>.say p{font-size:12.5px}
+  /* seven kinds of creatures fit on one row */
+  .dock .tiles{justify-content:safe center;flex-wrap:nowrap;gap:4px}.dock:not(.near) .tile{flex:0 1 62px;min-width:0}.dock:not(.near) .tile .pic{width:100%;max-width:42px;height:38px}.dock:not(.near) .nums{padding:0 2px}.dock:not(.near) .nums .icon{width:11px;height:11px;margin:0}
+  .in-battle .actions:has(.tool:nth-of-type(3)) .main{flex:1}.dock .actions .tool,.in-battle .actions:has(.tool:nth-of-type(3)) .tool{flex:0 0 54px}
+  /* the creature that was tapped, under the sentence */
+  .in-battle .dock:has(.about){gap:4px;padding-block:6px}.dock:has(.about)>.say h2{font-size:16px;line-height:1.2}.dock:has(.about)>.say p{font-size:12.5px;line-height:1.25}.dock .about{padding:4px 9px;gap:9px}.dock .about .mini{width:44px;height:44px}.dock .about h3{font-size:15px;line-height:1.2}.dock .about h3 .emblem{width:18px;height:18px}.dock .about h3 .emblem svg{width:13px}.dock .about p{font-size:12px;line-height:1.3}.dock:has(.about) .actions,.dock:has(.about) .actions .btn{min-height:44px}
+  /* a strike: the dice and what they did, in the height of the card */
+  .in-battle .dock .box .btn{min-height:44px}.box.hit .body{gap:4px;padding:0}.box.hit h2{font-size:16px}.dock .scene.box.hit h2 .emblem{width:24px;height:24px}.box.hit .versus{gap:6px}.box.hit .fighter{flex-basis:62px;gap:2px;font-size:11px}.box.hit .middle{flex:1}.box.hit .cup{padding:2px}
+  .box.hit .dice{margin:0}.box.hit .die{width:26px;height:26px}.box.hit .dice:has(.die:nth-child(10)){gap:2px}.box.hit .dice:has(.die:nth-child(10)) .die{width:19px;height:19px}.box.hit .outcome,.box.hit .dice:has(.die:nth-child(10))+.outcome{display:grid;gap:0;min-height:34px;font-size:12.5px;line-height:1.3}.box.hit .outcome b{font-size:15px;line-height:1.2}
+  /* the windows: in the middle, like on computers */
+  .veil{align-items:center;padding:12px}.sheet{max-width:460px;max-height:calc(100dvh - 24px);border:1px solid var(--line);border-radius:18px}.sheet footer{padding-bottom:14px}
+}
+/* a phone lying on its side: the card on the left, the map or the board on the right */
+@media(max-width:899px) and (max-height:500px){
+  .game>.steps{right:auto;width:330px}.round{top:var(--top);left:484px}.game>.swap{top:var(--top)}
+  .dock,.in-battle .dock{place-self:end start;width:300px;margin-left:8px}
+  .map,.game:has(.troop):not(:has(.dock.near)) .map{padding:calc(var(--top) + 46px) 68px 8px 316px}.arena{inset:calc(var(--top) + 46px) 8px 8px 316px}
+  .troops{width:300px}.side{margin-bottom:0;max-height:calc(100% - 110px)}.game .zoom{display:flex;left:318px;bottom:var(--foot)}
 }
 
 /* a low window: the home page fits without scrolling */
