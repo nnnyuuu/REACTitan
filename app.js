@@ -21,10 +21,22 @@ function Track(){
 // games with a bot: seconds each action stays on the screen, 0 for "until a tap", at the far right
 const Pace=(v,set)=>Slide(tr("Temps entre les actions","Time between actions"),v||10.5,n=>set(n>10?0:n),.5,10.5,.5,v?(""+v).replace(".",tr(",","."))+" s":tr("Au clic","On tap"));
 
-// a player of the new game: a square of their color, then the name (row). A tap on the square opens the colors; the one of the other player cannot be taken
-const Player=(o,f,setF,name,row)=>h("div",{className:"player",key:"player"+o},h("div",{className:"player-row"},
-  h("button",{className:"swatch",style:{background:PALETTE[f.col[o]][0]},"aria-expanded":f.pal===o,"aria-label":tr("Couleur : ","Color: ")+name+", "+colorName(f.col[o]),title:tr("Changer la couleur","Change the color"),onClick:()=>setF({...f,pal:f.pal===o?null:o})}),row),
-  f.pal===o&&h("div",{className:"swatches",role:"group","aria-label":tr("Couleur : ","Color: ")+name},PALETTE.map(([c],k)=>h("button",{key:k,className:"swatch"+(k===f.col[o]?" on":""),style:{backgroundColor:c},disabled:k===f.col[1-o],"aria-pressed":k===f.col[o],"aria-label":colorName(k),title:colorName(k),onClick:()=>setF({...f,col:f.col.map((x,i)=>i===o?k:x),pal:null})}))));
+// the profile: a name and a favorite color. Asked once, before anything else (Door), then changed from the page of the player
+function ProfileForm({go,label}){
+  const[name,setName]=useState(myName()),[color,setColor]=useState(myColor()),[bad,setBad]=useState(false);
+  return h("form",{className:"profile-form",onSubmit:e=>{e.preventDefault();if(!name.trim())return setBad(true);store("titan2Name",name.trim());store("titan2Color",""+color);go()}},
+    h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:name,maxLength:12,autoComplete:"off","aria-invalid":bad&&!name.trim(),onChange:e=>setName(e.target.value)})),
+    h("div",{className:"field-row"},h("span",null,tr("Votre couleur","Your color")),h("div",{className:"swatches",role:"group","aria-label":tr("Votre couleur","Your color")},PALETTE.map(([c],k)=>h("button",{key:k,type:"button",className:"swatch"+(k===color?" on":""),style:{backgroundColor:c},"aria-pressed":k===color,"aria-label":colorName(k),title:colorName(k),onClick:()=>setColor(k)})))),
+    bad&&!name.trim()&&h("p",{className:"bad",role:"alert"},tr("Entrez votre nom.","Enter your name.")),
+    Btn(label,undefined,"main"));
+}
+function Door(){
+  const[in_,setIn]=useState(!!myName()),[lang,setLang]=useState(()=>store("lang")||"fr");LANG=lang;
+  if(in_)return h(App);
+  return h("div",{className:"home"},h("div",{className:"brand"},h("div",{className:"crest"},h("img",{src:"art/titan.svg",alt:""})),h("h1",null,"REACTitan"),h("p",null,tr("Menez vos compagnies. Faites tomber le titan adverse.","Lead your warbands. Bring down the enemy titan."))),
+    h("div",{className:"choices"},h(ProfileForm,{go:()=>setIn(true),label:tr("Entrer","Enter")}),h("p",{className:"soft"},tr("C’est votre profil, sans mot de passe. Le même nom sur un autre appareil retrouve vos résultats.","This is your profile, without a password. The same name on another device finds your results."))),
+    h("div",{className:"langs"},[["fr","Français"],["en","English"]].map(([k,t])=>h("button",{key:k,className:k===lang?"on":"","aria-pressed":k===lang,onClick:()=>{store("lang",k);setLang(k)}},t))));
+}
 
 // ---- what happened
 const Hits=(rolls,need)=>h("span",{className:"dice"},[...rolls].map((v,i)=>Face(+v,(+v>=need?"ok":"miss")+" pop",i)));
@@ -225,10 +237,10 @@ function App(){
   const[lang,setLang]=useState(()=>store("lang")||"fr");LANG=lang;
   const after=useRef(null);// what the player wanted before a compulsory tutorial
   const[session,setSession]=useState(()=>{learnLink();const l=fromHash();if(mustLearn()){after.current=l?{live:1}:null;return{type:"tuto"}}if(l)return l;const bot=savedBot(),live=savedLive();if(store("titan2Last")==="bot"&&bot&&bot.win===null)return{type:"bot"};return live?{...live,type:"live"}:bot&&bot.win===null?{type:"bot"}:null});
-  const[now,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||(session&&session.type==="tuto"&&tutoGame(store("titan2Name")||tr("Joueur","Player")))||fresh(MODES.beginner,["",""]));
+  const[now,set]=useState(()=>(session&&session.type==="bot"&&savedBot())||(session&&session.type==="tuto"&&tutoGame(myName()))||fresh(MODES.beginner,["",""]));
   const[home,setHome]=useState(!session),[synced,setSynced]=useState(false),[net,setNet]=useState("off");
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
-  const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true,back:1,col:[0,1]})),[step,setStep]=useState(0),[look,setLook]=useState(null);
+  const[f,setF]=useState(()=>({mode:"beginner",level:0,duel:false,learn:true,back:1})),[step,setStep]=useState(0),[look,setLook]=useState(null);
   const[aim,setAim]=useState(null);// the land tapped once: [turn, warband, land]
   const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),[pace,setPace]=useState(()=>{const v=store("titan2Pace");return v===null||v===undefined||isNaN(+v)?2:+v}),last=useRef(null),skip=useRef(null);last.current=now;
   // computers: the map takes the whole screen and everything floats over it. Phones: the panel is under the map
@@ -243,6 +255,10 @@ function App(){
   const[opened,setOpened]=useState(null);
   const[mapped,setMapped]=useState(false);// during a battle: the player looks at the map
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
+  // the shared ranking is read when it is opened; the results that wait on this device are sent at each opening of the game
+  const[ranks,setRanks]=useState(""),inRanks=!!sheet&&["stats","profile"].includes(sheet.k);
+  useEffect(()=>{if(!inRanks)return;let on=true;setRanks("busy");syncResults().then(()=>on&&setRanks("ok"),()=>on&&setRanks("off"));return()=>{on=false}},[inRanks]);
+  useEffect(()=>{if(toSend().length)syncResults().catch(()=>{})},[]);
   const wire=useRef(null),before=useRef(null),hist=useRef([]);
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
   setMap(g.cfg.size);setColors(g.cfg.col);
@@ -278,10 +294,13 @@ function App(){
     if(!live)return;setSynced(false);setNet("off");
     wire.current=connect(session.code,(x,first)=>{
       gotKey(x.pk);
+      // the player invited: the name and the color of their profile. They are sent when it is their turn to act, so that they never cross a move of the other player
+      const joins=!!x.open&&session.seat===1;if(joins)joinGame(x,myName(),myColor());
       keepResult(x);
       if(x.quit){forget(session.code);if(first){clear();setSession(null);setHome(true);return setSheet({k:"ended",n:[x.n[1-x.win],x.n[x.win]]})}}
       const prev=last.current;last.current=x;
       pick(null);setParting(null);set(x);setSynced(true);
+      if(joins&&x.win===null&&actor(x)===1)wire.current.push(x);
       if(prev.win!==null&&x.win===null)setOff([]);
       const moved=actor(x)!==actor(prev);
       // page hidden: the bell at once, in a battle too. Otherwise it waits for the scenes (heardTurn)
@@ -349,11 +368,11 @@ function App(){
   },[g,home,!!sheet,scenes.length,session]);// the scenes give the pace
 
   // ---- practice
-  const startPractice=()=>{clear();setSession({type:"practice"});const x=practiceGame(store("titan2Name")||tr("Vous","You"),f.hz?2:0);set(x);setHome(false);setSheet(null)};
+  const startPractice=()=>{clear();setSession({type:"practice"});const x=practiceGame(myName(),f.hz?2:0);x.cfg.col=cols();set(x);setHome(false);setSheet(null)};
   const endPractice=()=>{clear();setSheet(null);setSession(null);setHome(true)};
 
   // ---- tutorial
-  const startTuto=next=>{after.current=next||null;clear();setStep(0);setSession({type:"tuto"});set(tutoGame(store("titan2Name")||tr("Joueur","Player")));setHome(false);setSheet(null)};
+  const startTuto=next=>{after.current=next||null;clear();setStep(0);setSession({type:"tuto"});set(tutoGame(myName()));setHome(false);setSheet(null)};
   const endTuto=next=>{store("titan2Learn",null);store("titan2Learned","1");const w=after.current||next;after.current=null;clear();setStep(0);setSheet(null);if(w&&w.live&&savedLive()){setHome(false);const l=savedLive();setSession({...l,type:"live"});return}setSession(null);setHome(true);if(w&&w.vs)setSheet({k:"new",vs:w.vs})};
   const held=!!tuto&&(scenes.length>0||!!sheet&&!["report","log"].includes(sheet.k)),aside=held||(!!tuto&&!!tuto.pop&&!sheet&&!parting);// the tutorial waits behind every window that is not its own: it would block the buttons that close it
   const quitTuto=()=>setSheet({k:"ask",title:tr("Quitter le tutoriel ?","Leave the tutorial?"),text:tr("Vous pourrez le refaire quand vous voulez, depuis l’accueil.","You can do it again whenever you like, from the home page."),yes:tr("Quitter","Leave"),go:()=>endTuto()});
@@ -385,11 +404,11 @@ function App(){
   const play=vs=>mustLearn()?startTuto({vs}):setSheet({k:"new",vs});
 
   // ---- starting
-  const names=other=>[f.a.trim(),other];
-  const playBot=(level,cfg)=>{if(!f.duel)store("titan2Name",f.a.trim());const x=fresh(cfg,f.duel?["Bot 1","Bot 2"]:names(tr("Bot","Bot")+(level?tr(" difficile"," hard"):tr(" facile"," easy"))),{bot:{seat:1,level,...(f.duel?{both:1}:{})}});clear();store("titan2Last","bot");setSession({type:"bot"});set(x);setHome(false);setSheet(null);show(x.log)};
+  const names=other=>[myName(),other],cols=()=>[myColor(),otherColor(myColor())];
+  const playBot=(level,cfg)=>{const x=fresh(cfg,f.duel?["Bot 1","Bot 2"]:names(tr("Bot","Bot")+(level?tr(" difficile"," hard"):tr(" facile"," easy"))),{bot:{seat:1,level,...(f.duel?{both:1}:{})}});clear();store("titan2Last","bot");setSession({type:"bot"});set(x);setHome(false);setSheet(null);show(x.log)};
   const playLive=async cfg=>{
     if(LOCAL&&pics.current&&!packKey()){setSheet({k:"wait"});await sharePack(pics.current).catch(()=>{})}
-    store("titan2Name",f.a.trim());const x=fresh(cfg,names(f.b.trim()),packKey()?{pk:packKey()}:{}),code=newCode();setSheet({k:"wait"});
+    const open=tr("Adversaire","Opponent"),x=fresh(cfg,names(open),{open,...(packKey()?{pk:packKey()}:{})}),code=newCode();setSheet({k:"wait"});
     try{const q=await put(code,1,x);if(!q.ok)throw q.status}catch(e){return setSheet({k:"error",deny:e===401||e===403})}
     const l={type:"live",code,seat:0};keepLive(l);clear();set(x);setSession(l);setHome(false);setCopied("");setSheet({k:"invite"});
   };
@@ -480,7 +499,7 @@ function App(){
     main=[(!g.quit||!live)&&Btn(tr("Revanche","Rematch"),again,"main"),g.quit&&live?Btn(tr("Accueil","Home"),()=>setHome(true),"main"):Tool(tr("Accueil","Home"),()=>setHome(true),"home")];
     if(g.quit)text=g.n[1-g.win]+tr(" a abandonné. "," gave up. ")+text;
   }else if(wait){
-    title=live&&!synced?tr("Connexion…","Connecting…"):bot||tuto?g.n[me]+tr(" joue…"," is playing…"):tr("Au tour de ","Waiting for ")+g.n[me];
+    title=live&&!synced?tr("Connexion…","Connecting…"):bot||tuto?g.n[me]+tr(" joue…"," is playing…"):g.open?tr("En attente de votre adversaire","Waiting for your opponent"):tr("Au tour de ","Waiting for ")+g.n[me];
     if(live&&synced&&g.t<2&&seat===0)main=[Btn(tr("Envoyer l’invitation","Send the invite"),()=>{setCopied("");setSheet({k:"invite"})},"main","online")];
     else if(live&&synced&&net==="ok")main=[Btn(copied==="told"?tr("Message copié","Message copied"):tr("Prévenir mon adversaire","Tell my opponent"),tell,"","online")];
     if(live&&synced)text=tr("Vous pouvez fermer la page : la partie est enregistrée.","You can close the page: the game is saved.");
@@ -598,30 +617,32 @@ function App(){
   // ---- sheets
   const shut=()=>setSheet(null),keepPace=v=>{store("titan2Pace",""+v);setPace(v)};
   const modes=["beginner","medium","advanced"].filter(k=>k!=="advanced"||wide());
-  // the names already used, one tap to take one again
-  const known=(o,other)=>{const l=knownNames().filter(n=>![f[o],f[other]].some(x=>x.trim().toLowerCase()===n.toLowerCase())).slice(0,4);return l.length>0&&h("div",{key:"known"+o,className:"known",role:"group","aria-label":tr("Profils déjà utilisés","Profiles already used")},l.map(n=>h("button",{key:n,onClick:()=>setF({...f,[o]:n})},n)))};
   const sheetView=()=>{
     const k=sheet.k;
-    if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,lack=!auto&&(!f.a.trim()||(!solo&&!f.b.trim())),hz=f.land===undefined?MODES[f.mode].hz:f.land,cfg={...MODES[f.mode],hz,back:auto||f.back?1:0,col:f.col};return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>lack?setF({...f,bad:true}):solo?playBot(f.level,cfg):playLive(cfg),"main")},
+    if(k==="new"){const solo=sheet.vs==="bot",auto=solo&&f.duel,hz=f.land===undefined?MODES[f.mode].hz:f.land,cfg={...MODES[f.mode],hz,back:auto||f.back?1:0,col:cols()};return h(Sheet,{title:solo?tr("Contre le bot","Against the bot"):tr("Partie en ligne","Online game"),close:shut,foot:Btn(tr("Commencer","Start"),()=>solo?playBot(f.level,cfg):playLive(cfg),"main")},
       h("div",{className:"modes",role:"group"},modes.map(m=>h("button",{key:m,className:m===f.mode?"on":"","aria-pressed":m===f.mode,onClick:()=>setF({...f,mode:m,land:undefined})},h("b",null,modeName(m)),h("span",null,modeText(m))))),
       solo&&Seg(tr("Difficulté","Difficulty"),f.level,v=>setF({...f,level:v}),[[0,tr("Facile","Easy")],[1,tr("Difficile","Hard")]]),
       solo&&Switch(tr("Deux bots s’affrontent","Two bots play each other"),f.duel,()=>setF({...f,duel:!f.duel})),
       auto?h("p",{className:"soft"},tr("Vous regardez la partie du côté du Bot 1. Ouvrez le menu pour faire une pause.","You watch the game from Bot 1’s side. Open the menu to pause.")):null,
       solo&&[Pace(pace,keepPace),h("p",{key:"pace",className:"soft"},pace?tr("Chaque action reste affichée ce temps-là. Touchez la carte pour passer plus vite. Modifiable en cours de partie.","Each action stays on the screen for that long. Tap the map to go faster. You can change it during the game."):tr("Rien n’avance sans vous : touchez la carte ou OK après chaque action.","Nothing moves on without you: tap the map or OK after each action."))],
-      Player(0,f,setF,auto?"Bot 1":tr("Vous","You"),auto?h("b",null,"Bot 1"):h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})}))),!auto&&known("a","b"),
-      Player(1,f,setF,auto?"Bot 2":solo?"Bot":tr("Adversaire","Opponent"),solo?h("b",null,auto?"Bot 2":"Bot"):h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})}))),!solo&&known("b","a"),f.bad&&lack&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")),
+      !solo&&h("p",{key:"join",className:"soft"},tr("Votre adversaire apporte son nom et sa couleur en ouvrant le lien.","Your opponent brings their name and color when they open the link.")),
       !auto&&[Seg(tr("Ripostes","Strikes back"),f.back?1:0,v=>setF({...f,back:v}),[[1,tr("Automatiques","Automatic")],[0,tr("À la main","By hand")]]),h("p",{key:"backs",className:"soft"},f.back?tr("Le jeu choisit la meilleure cible pour chaque riposte.","The game picks the best target for each strike back."):tr("Après l’attaque, chaque joueur choisit qui ses créatures frappent en retour.","After an attack, each player chooses whom their creatures strike back."))],
       Seg(tr("Terrain des combats","Battle terrain"),hz,v=>setF({...f,land:v}),[[0,tr("Aucun","None")],[2,"Obstacles"],[1,tr("Complet","Full")]]),h("p",{key:"lands",className:"soft"},[tr("Un plateau vide, le plus simple.","An empty board, the simplest."),tr("Tous les effets du jeu original : obstacles, murs, dunes, volcan, ronces…","All the effects of the original game: obstacles, walls, dunes, volcano, brambles…"),tr("Arbres, tourbières et falaises gênent les déplacements.","Trees, bogs and cliffs get in the way.")][hz]))}
-    // the ranking: every name that finished a game on this device. A tap on a line shows the player, against each opponent
-    if(k==="stats"){const l=ranking(results());return h(Sheet,{title:tr("Classement","Ranking"),close:shut,foot:l.length>0&&Btn(tr("Tout remettre à zéro","Reset everything"),()=>setSheet({k:"ask",title:tr("Remettre à zéro ?","Reset?"),text:tr("Toutes les statistiques et tous les profils de cet appareil seront effacés pour de bon.","All the statistics and profiles of this device will be erased for good."),yes:tr("Tout effacer","Erase everything"),go:()=>{store("titan2Stats",null);setSheet({k:"stats"})}}),"quiet")},
+    // the ranking, the same on every device. A tap on a line shows the player
+    const kinds=[tr("Toutes","All"),tr("En ligne","Online"),tr("Contre bot","Bots")],tab=sheet.tab||0,offline=ranks==="off"&&h("p",{key:"off",className:"soft"},tr("Classement partagé injoignable pour l’instant : voici ce que cet appareil connaît.","The shared ranking cannot be reached for now: this is what this device knows."));
+    if(k==="stats"){const l=ranking(results(),tab);return h(Sheet,{title:tr("Classement","Ranking"),close:shut},
+      h("div",{className:"tabs",role:"tablist"},kinds.map((t,i)=>h("button",{key:i,role:"tab","aria-selected":tab===i,className:tab===i?"on":"",onClick:()=>setSheet({k,tab:i})},t))),
       l.length?h("table",{className:"ranks"},h("thead",null,h("tr",null,h("th",{scope:"col"},tr("Joueur","Player")),[tr("Parties","Games"),tr("Gagnées","Won"),tr("Perdues","Lost"),tr("Nulles","Draws"),tr("Tours","Rounds")].map(t=>h("th",{key:t,scope:"col"},t)))),
-        h("tbody",null,l.map((r,i)=>h("tr",{key:r.k,onClick:()=>setSheet({k:"profile",who:r.k})},h("th",{scope:"row"},h("button",null,h("i",null,i+1),r.bot&&Icon("bot"),h("span",null,r.name))),h("td",null,r.games),h("td",{className:"good"},r.won),h("td",null,r.lost),h("td",null,r.draw),h("td",null,r.rounds)))))
-      :h("p",null,tr("Aucune partie terminée pour l’instant. Votre nom devient votre profil : gardez le même d’une partie à l’autre, et vos résultats s’ajoutent ici.","No finished game yet. Your name is your profile: keep the same one from game to game, and your results add up here.")),
-      l.length>0&&h("p",{className:"soft"},tr("Gardé sur cet appareil seulement. Touchez un joueur pour voir le détail.","Kept on this device only. Tap a player for the details.")))}
-    if(k==="profile"){const all=results(),r=ranking(all).find(x=>x.k===sheet.who);return h(Sheet,{title:r.name,close:()=>setSheet({k:"stats"})},
-      h("dl",{className:"numbers"},[[tr("Parties jouées","Games played"),r.games],[tr("Gagnées","Won"),r.won],[tr("Perdues","Lost"),r.lost],[tr("Nulles","Draws"),r.draw],[tr("Victoires","Win rate"),Math.round(100*r.won/r.games)+" %"],[tr("Tours joués","Rounds played"),r.rounds]].map(([t,v])=>h("div",{key:t},h("dt",null,t),h("dd",null,v)))),
-      h("h3",null,tr("Face à chaque adversaire","Against each opponent")),
-      ranking(all,r.k).sort((x,y)=>y.games-x.games).map(x=>h("p",{key:x.k,className:"versus-line"},x.bot&&Icon("bot"),h("b",null,x.name),h("span",null,x.lost+tr(x.lost>1?" gagnées":" gagnée"," won")+" · "+x.won+tr(x.won>1?" perdues":" perdue"," lost")+(x.draw?" · "+x.draw+tr(x.draw>1?" nulles":" nulle",x.draw>1?" draws":" draw"):"")))))}
+        h("tbody",null,l.map((r,i)=>h("tr",{key:r.k,className:r.k===myName().toLowerCase()?"mine":"",onClick:()=>setSheet({k:"profile",who:r.k,tab})},h("th",{scope:"row"},h("button",null,h("i",null,i+1),h("span",null,r.name))),h("td",null,r.games),h("td",{className:"good"},r.won),h("td",null,r.lost),h("td",null,r.draw),h("td",null,r.rounds)))))
+      :h("p",null,ranks==="busy"?tr("Chargement…","Loading…"):tr("Aucune partie terminée pour l’instant.","No finished game yet.")),
+      l.length>0&&h("p",{className:"soft"},tr("Touchez un joueur pour voir ses statistiques.","Tap a player to see their statistics.")),offline)}
+    // a player: every game, online and against a bot, side by side, then each opponent
+    if(k==="profile"){const all=results(),none={games:0,won:0,lost:0,draw:0,rounds:0},c=[0,1,2].map(t=>ranking(all,t).find(x=>x.k===sheet.who)||none),own=sheet.who===myName().toLowerCase(),foes=ranking(all,0,sheet.who).sort((x,y)=>y.games-x.games);
+      return h(Sheet,{title:own?myName():c[0].name,close:()=>sheet.home?shut():setSheet({k:"stats",tab}),foot:own&&Btn(tr("Changer mon nom ou ma couleur","Change my name or color"),()=>setSheet({k:"myself"}),"quiet")},
+        h("table",{className:"ranks split"},h("thead",null,h("tr",null,h("th",null),kinds.map(t=>h("th",{key:t,scope:"col"},t)))),h("tbody",null,[[tr("Parties jouées","Games played"),x=>x.games],[tr("Gagnées","Won"),x=>x.won],[tr("Perdues","Lost"),x=>x.lost],[tr("Nulles","Draws"),x=>x.draw],[tr("Victoires","Win rate"),x=>x.games?Math.round(100*x.won/x.games)+" %":"–"],[tr("Tours joués","Rounds played"),x=>x.rounds]].map(([t,v])=>h("tr",{key:t},h("th",{scope:"row"},t),c.map((x,i)=>h("td",{key:i},v(x))))))),
+        foes.length>0&&h("h3",null,tr("Face à chaque adversaire","Against each opponent")),
+        foes.map(x=>h("p",{key:x.k,className:"versus-line"},x.bot&&Icon("bot"),h("b",null,x.name),h("span",null,x.lost+tr(x.lost>1?" gagnées":" gagnée"," won")+" · "+x.won+tr(x.won>1?" perdues":" perdue"," lost")+(x.draw?" · "+x.draw+tr(x.draw>1?" nulles":" nulle",x.draw>1?" draws":" draw"):"")))),offline)}
+    if(k==="myself")return h(Sheet,{title:tr("Mon profil","My profile"),close:shut},h(ProfileForm,{label:tr("Enregistrer","Save"),go:shut}),h("p",{className:"soft"},tr("Un autre nom est un autre profil : les résultats déjà notés restent à l’ancien nom. La couleur sert à partir de la prochaine partie.","Another name is another profile: the results already kept stay under the old name. The color is used from the next game on.")));
     if(k==="invite")return h(Sheet,{title:tr("Invitez votre adversaire","Invite your opponent"),close:shut,foot:Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),copy,"main","online")},h("p",null,tr("Envoyez ce lien une seule fois. Ensuite, chaque tour arrive tout seul sur les deux appareils.","Send this link once. After that every turn shows up by itself on both devices.")),h("p",{className:"soft"},tr("Gardez-le privé : il donne accès à la partie.","Keep it private: it gives access to the game.")),g.pk?h("p",{className:"soft"},tr("Ce lien apporte aussi les images sur l’autre appareil.","This link also brings the pictures to the other device.")):LOCAL&&pics.current&&h("p",{className:"bad"},tr("Les images n’ont pas pu être envoyées : l’autre appareil verra les dessins.","The pictures could not be sent: the other device will show the drawings.")),copied&&h("textarea",{readOnly:true,rows:3,value:copied,"aria-label":tr("Lien d’invitation","Invite link"),onFocus:e=>e.target.select()}));
     if(k==="share"){const key=packKey();return h(Sheet,{title:tr("Partager le jeu","Share the game"),close:shut,foot:!sheet.busy&&Btn(copied?tr("Lien copié","Link copied"):tr("Envoyer le lien","Send the link"),()=>{const l=[key&&"p="+key,f.learn&&"tuto"].filter(Boolean).join("&");send(page()+(l&&"#"+l))},"main","online")},sheet.busy?h("p",null,tr("Préparation des images…","Preparing the pictures…")):[h("p",{key:"a"},tr("Ce lien ouvre l’accueil du jeu, pour jouer contre le bot autant qu’on veut.","This link opens the home page of the game, to play against the bot as much as you like.")),h("p",{key:"b",className:key?"soft":"bad"},key?tr("Il apporte aussi les images. Gardez-le entre vous.","It also brings the pictures. Keep it between you."):tr("Sans les images : cet appareil ne peut pas les envoyer.","Without the pictures: this device cannot send them.")),h("div",{key:"learn"},Switch(tr("Commencer par le tutoriel","Start with the tutorial"),f.learn,()=>{setCopied("");setF({...f,learn:!f.learn})}),h("p",{className:"soft"},f.learn?tr("Il passe avant la première partie. On peut le sauter.","It comes before the first game. It can be skipped."):tr("Le tutoriel reste offert sur l’accueil.","The tutorial stays available on the home page."))),copied&&h("textarea",{key:"c",readOnly:true,rows:3,value:copied,"aria-label":tr("Lien du jeu","Game link"),onFocus:e=>e.target.select()})])}
     if(k==="wait")return h(Sheet,{title:tr("Création de la partie…","Creating the game…")});
@@ -669,7 +690,7 @@ function App(){
 
   if(home||!session){
     const solo=savedBot(),pair=savedLive();
-    return h("div",{className:"home"},h("div",{className:"brand"},h("div",{className:"crest"},Pic("titan")),h("h1",null,"REACTitan"),h("p",null,tr("Menez vos compagnies. Faites tomber le titan adverse.","Lead your warbands. Bring down the enemy titan."))),
+    return h("div",{className:"home"},h("div",{className:"brand"},h("div",{className:"crest"},Pic("titan")),h("h1",null,"REACTitan"),h("button",{className:"myself",title:tr("Mon profil","My profile"),onClick:()=>setSheet({k:"profile",who:myName().toLowerCase(),home:1})},h("i",{style:{background:PALETTE[myColor()][0]}}),h("b",null,myName()),h("span",null,tr("Mon profil","My profile")))),
       h("div",{className:"choices"},solo&&solo.win===null&&Btn(tr("Continuer contre le bot","Continue against the bot"),()=>resume("bot"),"main","bot"),pair&&Btn(tr("Continuer la partie en ligne","Continue the online game"),()=>resume("live"),"main","online"),
         Btn(tr("Jouer une partie à deux","Play a two-player game"),()=>play("live"),solo&&solo.win===null||pair?"":"main","online"),Btn(tr("Jouer contre un bot","Play against a bot"),()=>play("bot"),"","bot"),Btn(tr("Tutoriel","Tutorial"),()=>startTuto(),"","learn"),Btn(tr("S’entraîner au combat","Battle practice"),()=>setSheet({k:"training"}),"","fight"),h("div",{key:"apart",className:"apart"},Btn(tr("Classement","Ranking"),()=>setSheet({k:"stats"}),"","rank"),Btn(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"","gear"))),
       h("div",{className:"links"},h("button",{onClick:shareGame},tr("Partager le jeu","Share the game"))),sheet&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()));
@@ -691,4 +712,4 @@ function App(){
     dock,troops,cutting,asking&&todo.pop&&ask1,play1&&scene.pop&&play1,sheet&&!sum&&!(busy&&ending)&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
     tuto&&h(Coach,{key:"coach"+step,step:tuto,aside,go:nextStep,end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }
-if(typeof document!=="undefined"&&globalThis.ReactDOM)ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+if(typeof document!=="undefined"&&globalThis.ReactDOM)ReactDOM.createRoot(document.getElementById("root")).render(h(Door));
