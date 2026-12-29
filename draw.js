@@ -54,21 +54,32 @@ const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
 // zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
 function MapView({points,draw}){
   const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
-  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
-  // x, y: the point of the frame that stays still
-  const zoomTo=(v,x,y)=>{
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);const glide=useRef(null);now.current={fit,z:glide.current?now.current.z:z,W,H};
+  // x, y: the point of the frame that stays still. live: only the picture changes, the screen is drawn again once the zoom is over
+  const zoomTo=(v,x,y,live)=>{
     const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;
     v=Math.max(1,Math.min(3,v));const q=e.getBoundingClientRect(),r=s.getBoundingClientRect(),fx=(x-r.left+q.left)/r.width,fy=(y-r.top+q.top)/r.height;
     s.style.width=n.W*n.fit*v+"px";s.style.height=n.H*n.fit*v+"px";const t=s.getBoundingClientRect();
-    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;setZoom(v);store("titan2Zoom",v);
+    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;if(!live){setZoom(v);store("titan2Zoom",v)}
+  };
+  // a smooth zoom: each notch of the wheel moves the aim a little, the map glides to it
+  const glideTo=(k,x,y)=>{
+    const o=glide.current,to=Math.max(1,Math.min(3,(o?o.to:now.current.z)*k));if(o){Object.assign(o,{to,x,y});return}
+    if(calm())return zoomTo(to,x,y);
+    const run=glide.current={to,x,y,at:performance.now()},step=t=>{
+      if(glide.current!==run||!el.current)return;
+      const d=Math.min(50,Math.max(1,t-run.at)),z=now.current.z;run.at=t;
+      if(Math.abs(run.to/z-1)<.002){glide.current=null;return zoomTo(run.to,run.x,run.y)}
+      zoomTo(z*(run.to/z)**(1-Math.exp(-d/85)),run.x,run.y,true);requestAnimationFrame(step);
+    };requestAnimationFrame(step);
   };
   useEffect(()=>{
     const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
     const watch=new ResizeObserver(size);watch.observe(e);let from=null;
     const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
-    const start=v=>{from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
+    const start=v=>{if(glide.current){glide.current=null;zoomTo(now.current.z,0,0)}from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
     // a sideways gesture on a touchpad still scrolls
-    const wheel=v=>{if(!v.ctrlKey&&Math.abs(v.deltaX)>Math.abs(v.deltaY))return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY*(v.deltaMode?33:1)/(v.ctrlKey?300:650)),v.clientX-q.left,v.clientY-q.top)};
+    const wheel=v=>{if(!v.ctrlKey&&Math.abs(v.deltaX)>Math.abs(v.deltaY))return;v.preventDefault();const q=e.getBoundingClientRect();glideTo(Math.exp(-Math.max(-120,Math.min(120,v.deltaY*(v.deltaMode?33:1)))/(v.ctrlKey?400:1300)),v.clientX-q.left,v.clientY-q.top)};
     // dragged with the mouse, since the wheel zooms; the click at the end of a drag is not a tap on a land
     let grab=null,slid=false;
     const down=v=>{slid=false;if(v.pointerType==="mouse"&&v.button===0)grab=[v.clientX,v.clientY,e.scrollLeft,e.scrollTop]};
@@ -88,7 +99,7 @@ function MapView({points,draw}){
       return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
     e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   },[points+"",fit>0,MAP]);
-  const by=k=>()=>box&&zoomTo(z*k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  const by=k=>()=>box&&glideTo(k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
   return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
     h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
 }

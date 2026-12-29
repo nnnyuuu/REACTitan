@@ -76,12 +76,12 @@ const Sound=(()=>{
   const FIRE=["dragon","hydra","warlock"],BLADE=["titan","angel","archangel","guardian","centaur","ranger","warlock"],CLUB=["ogre","troll","cyclops","giant","colossus","minotaur","behemoth"];
 
   // ---- music: two original pieces, one chosen in the settings (`titan2Track`), played for the whole game. Never a harp or a plucked string, no drone, no note that slides: the owner did not like them.
-  // 1, the city: slow and noble (D major, with a chord borrowed here and there), warm strings, a low string tune, a far horn, a choir behind. 2, the battle: D minor, low strings that march, drums, a horn, a choir
+  // 1, the city: slow and noble (D major, with a chord borrowed here and there), warm strings, a low string tune, a far horn. 2, the battle: D minor, low strings that march, short chords, drums, a horn
   const hz=n=>{const[,l,s,o]=/^([A-G])(#?)(\d)$/.exec(n);return 440*2**(({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[l]+(s?1:0)+12*o-57)/12)};
   // four notes, going up; the first one is the bass, the second one a fifth above
   const CHORDS={D:"D3 A3 D4 F#4",G:"G2 D3 B3 G4",A:"A2 E3 C#4 E4",Bm:"B2 F#3 B3 D4",Em:"E3 B3 E4 G4",C:"C3 G3 C4 E4",Gm:"G2 D3 A#3 G4",Dm:"D3 A3 D4 F4",Bb:"A#2 F3 A#3 D4",F:"F3 C4 F4 A4"};
   // beat: seconds. tunes: the chord of each bar, then the notes and their length in beats.
-  // form, each time through: the tune; who plays it (u high strings, v low strings, h horn, the last two an octave lower); the march of the low strings (0 none, 1 soft, 2 full); the drums, the same; the choir
+  // form, each time through: the tune; who plays it (u high strings, v low strings, h horn, the last two an octave lower); the march of the low strings (0 none, 1 soft, 2 full); the drums, the same; fuller chords
   const PIECES=[
     {beat:.95,intro:"D G D A",last:"D",
       tunes:{
@@ -97,13 +97,13 @@ const Sound=(()=>{
       },form:[["A","h",1,1,0],["A","vh",1,1,0],["B","v",1,1,0],["C","v",1,0,1],["A","uh",2,2,1],["B","uh",2,2,0],["C","h",1,0,1],["B","v",1,1,0],["A","vh",2,2,1],["C","v",1,1,1]]}
   ];
   const BAR=4,OCT={u:1,v:.5,h:.5},ALONE={u:.17,v:.24,h:.27};
-  // a piece: [second, instrument, frequency (a chord for the strings and the choir), seconds, level], in the order of time
+  // a piece: [second, instrument, frequency (a chord for s and k), seconds, level], in the order of time
   const score=k=>{
     const{beat,intro,last,tunes,form}=PIECES[k],out=[];let at=0;
     const add=(t,who,f,n,v)=>out.push([t*beat,who,f,+(n*beat).toFixed(3),v]);
     const bar=(c,march,beaten,sung)=>{
       const[a,b]=CHORDS[c].split(" ").map(hz);
-      add(at,"s",c,BAR,march?.11:.16);if(sung)add(at,"c",c,BAR,march?.13:.12);
+      if(march)add(at,"k",c,1.8,sung?.2:.15);if(!march||sung)add(at,"s",c,BAR-.6,march?.1:sung?.2:.13);
       if(march)[a,a,b,a,a*2,a,b,a].forEach((f,i)=>{if(march>1||i!==1)add(at+i*.5,"m",f,.32,(i%4?.13:.2)*(march>1?1:.75))});
       if(beaten)(march?[[0,.3],[1.5,.13],[2,.2],[3,.12],[3.5,.16]]:[[0,.15],[3,.07]]).forEach(([t,v])=>add(at+t,"t",march?98:73.4,0,v*(beaten>1?1:.7)));
       at+=BAR;
@@ -114,47 +114,57 @@ const Sound=(()=>{
       for(let i=0;i<l.length;i+=2){const n=+l[i+1];for(const w of who)add(t,w,hz(l[i])*OCT[w],n,ALONE[w]*(who.length>1?.72:1)*(k?1:.85));t+=n}
       chords.split(" ").forEach(c=>bar(c,march,beaten,sung));
     });
-    add(at,"s",last,BAR+2,.16);add(at,"c",last,BAR+2,.1);if(k)add(at,"t",98,0,.3);
+    add(at,"s",last,BAR+2,.2);if(k)add(at,"t",98,0,.3);
     return{notes:out.sort((a,b)=>a[0]-b[0]),length:(at+BAR+(k?5:6))*beat};
   };
-  // a held note: harmonics (each fades faster than the one before when soft), seconds to rise and to fall, vibrato, breath
-  const held=(f,dur,parts,rise,fall,wave,breath)=>{
-    const o=make(dur+fall);let p=0,a=0;
-    for(let i=0;i<o.length;i++){
-      const t=i/RATE,e=Math.min(1,t/Math.min(rise,dur*.6))*Math.min(1,Math.max(0,(dur+fall-t)/(fall*1.4))),v=Math.min(1,Math.max(0,(t-.35)/.6));
-      p+=TAU*f*(1+wave*v*Math.sin(TAU*4.9*t))/RATE;a+=(Math.random()*2-1-a)*.3;
-      const c=2*Math.cos(p);let s=Math.sin(p),q=0,y=breath*a,k=e;for(const x of parts){y+=x*k*s;k*=.55+.45*e;const z=c*s-q;q=s;s=z}
-      o[i]=.55*y*(1+.06*v*Math.sin(TAU*4.9*t+1));
+  // Instruments. Several players on each note, each with their own small delay, vibrato and drift, from a soft tone to a bright one as they play louder.
+  // Never noise in the sound (breath), and every sound dies away: a layer that never stopped was heard as a dull hum behind the music
+  const near=(g,f,w)=>1/(1+((g-f)/w)**2);
+  // the level of each overtone k of a note, at the frequency g: the wooden body of the strings, the round tone of a horn. b: 0 soft, 1 bright
+  const wooden=(g,k,b)=>(.45+.5*near(g,290,90)+.6*near(g,480,150)+.45*near(g,1000,400)+.3*b*near(g,2500,900))/k**(1.45-.35*b)/(1+(g/(1500+1700*b))**4);
+  const brassy=(g,k,b)=>1/k**(1.5-.5*b)/(1+(g/(700+900*b))**4);
+  const wave=(f,tone,b)=>{const T=new Float32Array(1025);let e=0;for(let k=1;k<30&&f*k<6000;k++){const a=tone(f*k,k,b);e+=a*a;for(let i=0;i<1025;i++)T[i]+=a*Math.sin(TAU*k*i/1024+k*k*.7)}e=1/Math.sqrt(e);return T.map(x=>x*e)};
+  // shape: the level (0 to 1) at the moment x (0 to 1) of the note; rise, fall: seconds
+  const players=(o,f,dur,count,tone,rise,fall,shape,shake)=>{
+    const soft=wave(f,tone,0),bright=wave(f,tone,1);
+    for(let j=0;j<count;j++){
+      const own=1+(count>1?(j/(count-1)-.5)*.0036:0)+rnd(-.0005,.0005),late=j?rnd(.004,.03):0,rate=rnd(4.6,5.6),turn=rnd(0,TAU),v=.42/Math.sqrt(count);let p=rnd(0,1024),d=0,to=0,e=0,m=0;
+      // the slow changes are worked out every 32 samples only: a phone must draw a note without a hitch
+      for(let i=Math.round(late*RATE),n=0;i<o.length;n++){
+        const t=(i+32)/RATE-late;if(t>dur+fall+.01)break;
+        if(n%25===0)to=rnd(-1,1);d+=(to-d)*.013;
+        const a=Math.min(1,t/rise),z=Math.min(1,Math.max(0,(dur+fall-t)/(fall+.04))),e1=v*a*a*(3-2*a)*z*z*(3-2*z)*shape(Math.min(1,t/dur)),m1=e1*e1*.8/v,de=(e1-e)/32,dm=(m1-m)/32;
+        const step=1024*f*own*(1+shake*Math.min(1,Math.max(0,(t-.25)/.5))*Math.sin(TAU*rate*t+turn)+.0016*d)/RATE;
+        for(const stop=Math.min(o.length,i+32);i<stop;i++){
+          p+=step;if(p>=1024)p-=1024;e+=de;m+=dm;
+          const q=p|0,c=p-q,x=soft[q]+c*(soft[q+1]-soft[q]);o[i]+=e*x+m*(bright[q]+c*(bright[q+1]-bright[q])-x);
+        }
+      }
     }
-    return done(o);
-  };
-  const brass=(f,n)=>held(f,n,[.75,.5,.33,.2,.11,.06],.22,.35,.0015,.015);
-  const high=(f,n)=>held(f,n,[.8,.4,.24,.13,.07],.22,.3,.0035,.03);
-  const low=(f,n)=>held(f,n,[.62,.46,.34,.24,.15,.1,.06],.2,.32,.003,.02);
-  // a short bow stroke on a low string: the march of the battle
-  const stroke=(f,n)=>held(f,n,[.5,.45,.38,.3,.2,.14,.09,.05],.018,.12,0,.05);
-  // several players (or singers) a little apart on each note of a chord, which rises slowly and melts into the next; tone: the level of each overtone
-  const many=(notes,n,tone)=>{
-    const rate=RATE/2,long=n+1.3,o=make(long,rate);
-    notes.forEach((f,m)=>[-.0028,.0004,.0031].forEach((off,j)=>{for(let k=1;k<12;k++){const g=f*k*(1+off),a=tone(g,k)*(m===3?.7:1);if(a<.002||g>3500)continue;const w=TAU*g/rate,c=2*Math.cos(w),h=k*1.7+j*2.1+m;let y=a*Math.sin(h),z=a*Math.sin(h-w);for(let i=0;i<o.length;i++){o[i]+=y;const q=c*y-z;z=y;y=q}}}));
-    for(let i=0;i<o.length;i++){const t=i/rate;o[i]*=Math.sin(Math.PI/2*Math.max(0,Math.min(1,t/1.2,(long-t)/1.3)))}
     return o;
   };
-  const strings=(name,n)=>many(CHORDS[name].split(" ").map(hz),n,(g,k)=>k<8?.16/(k*(1+(g/950)**2)**.5):0);
-  // the choir: an "oh", which is loud around 500 and 850 hertz whatever the note
-  const near=(g,f,w)=>1/(1+((g-f)/w)**2);
-  const choir=(name,n)=>many(CHORDS[name].split(" ").map(hz).slice(1),n,(g,k)=>.2*(near(g,480,170)+.5*near(g,850,130)+.07*near(g,2700,300))/k**.4);
-  const skin=f=>{const o=make(.9);thud(o,0,.8,.75,f*1.15,f);ring(o,0,.3,[[f*1.5,.16,.5],[f*2,.1,.35]]);air(o,0,.25,.07,600,300,.6);return done(o)};
+  const arch=x=>.6+.4*Math.sin(Math.PI*Math.min(1,x*.95+.1)),fade=x=>(1-x)**1.6;
+  const line=(f,n,count,tone,rise,fall,shake)=>done(players(make(n+fall+.05),f,n,count,tone,Math.min(rise,n*.4),fall,arch,shake));
+  const brass=(f,n)=>line(f,n,2,brassy,.11,.3,.0012);
+  const high=(f,n)=>line(f,n,3,wooden,.16,.28,.0036);
+  const low=(f,n)=>line(f,n,3,wooden,.14,.3,.003);
+  // a short bow stroke on a low string: the march of the battle
+  const stroke=(f,n)=>done(players(make(n+.2),f,n,3,wooden,.022,.14,fade,0));
+  // a chord: long, it swells then leaves room before the next one; struck, it fades at once
+  const chord=(name,n,shape,rise,fall)=>{const o=make(n+fall+.05);CHORDS[name].split(" ").map(hz).forEach((f,m)=>players(o,f,n,2,wooden,rise,fall,x=>shape(x)*[.8,.7,1,.75][m],.0025));return done(o.map(x=>x*.6))};
+  const strings=(name,n)=>chord(name,n,x=>Math.sin(Math.PI*Math.min(1,.12+x*.88))**1.3,.7,.5);
+  const accent=(name,n)=>chord(name,n,fade,.05,.3);
+  const skin=f=>{const o=make(.9);thud(o,0,.8,.75,f*1.15,f);ring(o,0,.3,[[f*1.5,.16,.5],[f*2,.1,.35]]);air(o,0,.12,.03,600,300,.6);return done(o)};
   // no click at the end
   const done=o=>{const n=Math.min(400,o.length);for(let i=0;i<n;i++)o[o.length-1-i]*=i/n;return o};
-  const draw={fx:k=>done(FX[k]()),u:high,v:low,h:brass,m:stroke,s:strings,c:choir,t:skin};
+  const draw={fx:k=>done(FX[k]()),u:high,v:low,h:brass,m:stroke,s:strings,k:accent,t:skin};
 
   // ---- playing
-  const KEY={music:"titan2Music",fight:"titan2Fight",ui:"titan2Interface"},START={music:40,fight:70,ui:60},FULL={music:1.7,fight:1.1,ui:1.1};
+  const KEY={music:"titan2Music",fight:"titan2Fight",ui:"titan2Interface"},START={music:40,fight:70,ui:60},FULL={music:2.3,fight:1.1,ui:1.1};
   const vol={};for(const k in KEY){const v=store(KEY[k]);vol[k]=v===null||v===undefined||isNaN(+v)?START[k]:Math.max(0,Math.min(100,+v))}
   const gain=k=>FULL[k]*(vol[k]/100)**2;// the ear hears it as regular
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext,hidden=()=>document.hidden,bank={},lastAt={},MANY=3;
-  let ctx=null,out=null,woke=0,track=store("titan2Track")==="1"?1:2,stage=null,piece=null,next=0,zero=0,clock=0,sample=0;
+  let ctx=null,out=null,woke=0,track=store("titan2Track")==="1"?1:2,stage=null,seats={},piece=null,next=0,zero=0,clock=0,sample=0;
   const load=(id,rate,fn)=>{if(!bank[id]){const s=fn(),b=ctx.createBuffer(1,s.length,rate);b.getChannelData(0).set(s);bank[id]=b}return bank[id]};
   const start=(b,to,at,v,speed)=>{const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=speed||1;g.gain.value=v;s.connect(g);g.connect(to);s.start(at)};
   const build=()=>{
@@ -162,7 +172,13 @@ const Sound=(()=>{
     const end=ctx.createDynamicsCompressor(),hall=ctx.createConvolver(),n=Math.round(2.4*ctx.sampleRate),room=ctx.createBuffer(2,n,ctx.sampleRate);
     for(let c=0;c<2;c++){const o=room.getChannelData(c);let a=0;for(let i=0;i<n;i++){a+=(Math.random()*2-1-a)*(.5-.35*i/n);o[i]=a*(1-i/n)**3.2}}
     hall.buffer=room;hall.connect(end);end.connect(ctx.destination);out={};
-    for(const[k,wet]of[["music",.65],["fight",.14],["ui",.14]]){out[k]=ctx.createGain();out[k].gain.value=k==="music"?0:gain(k);const w=ctx.createGain();w.gain.value=wet;out[k].connect(end);out[k].connect(w);w.connect(hall)}
+    for(const[k,wet]of[["music",.3],["fight",.14],["ui",.14]]){
+      out[k]=ctx.createGain();out[k].gain.value=k==="music"?0:gain(k);const w=ctx.createGain();w.gain.value=wet;w.connect(hall);let from=out[k];
+      // the low part of the music is thinned, and does not echo at all: together they made a dull hum
+      const cut=(node,f)=>{const c=ctx.createBiquadFilter();c.type="highpass";c.frequency.value=f;node.connect(c);return c};
+      if(k==="music"){from=cut(from,75);cut(from,260).connect(w)}else from.connect(w);
+      from.connect(end);
+    }
   };
   // the notes are sent a little ahead, so that a busy page does not break the rhythm
   const feed=()=>{
@@ -171,16 +187,21 @@ const Sound=(()=>{
       const[sec,who,f,n,v]=piece.notes[next];let at=zero+sec;
       if(at<now){zero+=now+.05-at;at=now+.05}
       if(at>now+1.3)return;
-      const wide=who==="s"||who==="c";start(load("music "+who+f+"."+n,wide?RATE/2:RATE,()=>draw[who](f,n)),stage,at+(wide?0:rnd(0,.012)),v*rnd(.9,1.06));
+      start(load("music "+who+f+"."+n,RATE,()=>draw[who](f,n)),seats[who],at+rnd(0,.012),v*rnd(.88,1.06));
       if(++next===piece.notes.length){next=0;zero+=piece.length}
     }
+  };
+  // each instrument has its place, from left to right, like an orchestra on a stage
+  const seat=()=>{
+    stage=ctx.createGain();stage.connect(out.music);
+    for(const[k,x]of Object.entries({u:-.4,v:.35,h:-.25,m:.2,s:0,k:0,t:.1})){seats[k]=stage;if(x&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=x;p.connect(stage);seats[k]=p}}
   };
   // starts, stops or follows the volume; silent while the page is hidden
   const tune=()=>{
     if(!ctx)return;
     const on=vol.music>0&&!hidden(),t=ctx.currentTime;
     for(const k of["fight","ui"])out[k].gain.setTargetAtTime(gain(k),t,.03);out.music.gain.setTargetAtTime(on?gain("music"):0,t,on?.25:.12);
-    if(on&&!clock){if(!piece){piece=score(track-1);next=0;stage=ctx.createGain();stage.connect(out.music)}zero=t+.4-piece.notes[next][0];clock=setInterval(feed,350);feed()}
+    if(on&&!clock){if(!piece){piece=score(track-1);next=0;seat()}zero=t+.4-piece.notes[next][0];clock=setInterval(feed,350);feed()}
     if(!on&&clock){clearInterval(clock);clock=0}
   };
   const wake=()=>{
