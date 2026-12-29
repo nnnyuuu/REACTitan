@@ -37,6 +37,7 @@ Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no 
 
 ## Rules: what must match Titan
 Movement signs, one legion per land, forced split 4/4 on turn 1 (`advanced`), must move one warband, split only before rolling, recruit chart and counts, creature power/skill, turn order (split, roll, move, fight, recruit), flee/concede, reinforcement on battle round 4, one angel summon per turn, points, 7 battle rounds, tower deployment, teleports.
+A warband may end where it started, only by going around a full ring of six lands with a 6: it is a real move, so it may recruit there, as in Titan. Not a bug.
 ## Simplified on purpose, do not "fix"
 - Titan counts above apply to `advanced`, which is for computers only. The other two must be phone friendly.
 - Splitting (`cfg.lax`): `beginner` and `medium` have no split on turn 1, then only a full warband must split (`mustSplit()`). `advanced` keeps the forced 4/4.
