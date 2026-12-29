@@ -107,7 +107,7 @@ function Coach({step,aside,go,end}){
       const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,now=[r.left,r.top,r.width,r.height,W,H].map(Math.round)+"";
       if(now!==last){last=now;return setBox(null)}
       const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides,.crew"),menu=document.querySelector(W>=900?".side":".top"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
-      const at=b?tutoPlace(r,[b.offsetWidth,b.offsetHeight],W,H,[home&&!(W>=900&&home.matches(".stage"))&&rect(home,2),menu&&rect(menu,1)].filter(Boolean)):null;
+      const own=b&&b.getBoundingClientRect(),at=b?tutoPlace(r,[own.width,own.height],W,H,[home&&!(W>=900&&home.matches(".stage"))&&rect(home,2),menu&&rect(menu,1)].filter(Boolean)):null;
       const next=[r.left,r.top,r.width,r.height,...(at||[])].map(Math.round);
       setBox(o=>o&&o+""===next+""?o:next);
     };
@@ -127,6 +127,6 @@ function Coach({step,aside,go,end}){
   const talk=!(step.first&&read);
   return h("div",{className:"coach"+(popup?" alone":"")},
     box&&h("div",{key:"r"+no,className:"ring"+(no?" no":""),style:{left:box[0]-6,top:box[1]-6,width:box[2]+12,height:box[3]+12}}),
-    talk&&h("div",{key:"b",ref:bubble,className:"bubble",style:popup?undefined:box&&box.length>4?{left:box[4],top:box[5]}:{left:8,top:8,visibility:"hidden"},role:"status"},h("small",null,tutoShown.indexOf(step)+1+" / "+tutoShown.length),h("h3",null,step.t()),h("p",null,step.x()),
+    talk&&h("div",{key:"b",ref:bubble,className:"bubble",style:popup?undefined:box&&box.length>4?{left:`calc(${box[4]}px/var(--ui,1))`,top:`calc(${box[5]}px/var(--ui,1))`}:{left:8,top:8,visibility:"hidden"},role:"status"},h("small",null,tutoShown.indexOf(step)+1+" / "+tutoShown.length),h("h3",null,step.t()),h("p",null,step.x()),
       step.next&&h("button",{className:"btn main",onClick:go},tr("Suivant","Next")),(step.first||step.free)&&h("button",{className:"btn main",onClick:()=>setRead(true)},"OK"),step.end&&end));
 }

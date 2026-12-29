@@ -48,6 +48,7 @@ const SIGN={arrow:"M-4,-5L5,0L-4,5Z",triple:"M-4,-13L5,-9L-4,-5ZM-4,-4.5L5,0L-4,
 const Sign=t=>h("g",null,h("rect",{x:-7,y:t==="triple"?-15:-8.5,width:14,height:t==="triple"?30:17,rx:3,fill:"#160a0c",stroke:"#6d4a44",strokeWidth:.8}),h("path",{d:SIGN[t],fill:"#f6efe0"}));
 const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"#1d1012";
 
+// --mx, --my on the buttons: from the frame to the whole map, for the interface where they sit in its corner
 // Size of the drawing of the map
 const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
 // The map in its own frame: it scrolls, or is dragged with the mouse, and zooms with two fingers, the wheel or the buttons. Nothing else on the screen moves.
@@ -103,7 +104,7 @@ function MapView({points,draw}){
   },[points+"",fit>0,MAP]);
   const by=k=>()=>box&&glideTo(k,el.current.clientWidth/2,el.current.clientHeight/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
   return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
-    h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
+    h("div",{className:"zoom",style:box?{"--mx":(box[0]-W*fit)/2+"px","--my":(box[1]-H*fit)/2+"px"}:undefined},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
 }
 // the map. P: lands the selected warband can reach
 // spot: the land where the other side acts, {at,o}. aimed: the land tapped once, a second tap goes there

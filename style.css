@@ -140,6 +140,8 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
   .dock-below .scene.box{grid-column:1/-1;height:100%;flex-direction:row;align-items:center;gap:20px}.dock-below .box .body{max-height:100%;padding-block:5px}.dock-below .box .row{width:260px;flex-wrap:wrap}.dock-below .box .row .main{flex:1 0 60%}.dock-below .box .row .quiet{flex:1 0 auto}
   .dock-side .stage{grid-area:3/1/5/2;padding-left:106px}.dock-side.in-battle .guides{grid-template-columns:40px}.dock-side .side{grid-area:1/1/5/2}.dock-side .dock{grid-area:3/2/5/3;width:var(--dock);height:auto;min-height:0;border-top:0;gap:14px;padding:16px 16px 16px 14px}
   /* the time left before the action is done: across the screen, right under the steps of the turn. The box must not be positioned nor animated, or the bar would follow it */
+  /* no movement up or down in the panel: one pixel too many and a scrollbar flashes */
+  .dock .outcome,.dock .say.turn,.dock .feed{animation-name:appear}@keyframes appear{from{opacity:0}}
   .dock .scene.box{position:static;animation:none}.dock .timer{top:40px;bottom:auto;height:5px;z-index:4}
   .dock>.say,.dock>.scroll>*,.dock .box .body>*{zoom:var(--grow)}
   .grip{grid-area:4/1/5/-1;z-index:3;height:12px;margin-top:-6px;align-self:start;cursor:row-resize;touch-action:none;display:grid;place-items:center}.dock-side .grip{grid-area:3/2/5/3;width:12px;height:auto;margin:0 0 0 -6px;align-self:stretch;justify-self:start;cursor:col-resize}
@@ -168,7 +170,11 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
    To drop it: remove this block, and `float`, `near` and `help` in app.js */
 @media(min-width:900px){
   .game.dock-float{--grow:1;--glass:color-mix(in srgb,var(--panel) 93%,transparent);grid-template:minmax(0,1fr)/minmax(0,1fr)}
-  .dock-float .stage{grid-area:1/1;padding:0}.dock-float .map{padding:58px 118px 152px}.dock-float .zoom{right:12px;bottom:12px}
+  .dock-float .stage{grid-area:1/1;padding:0}.dock-float .map{padding:calc(58px*var(--ui)) calc(140px*var(--ui)) calc(164px*var(--ui))}
+  /* in the corner of the map, whatever the zoom */
+  .dock-float .zoom{right:calc(140px*var(--ui) + var(--mx,0px));bottom:calc(164px*var(--ui) + var(--my,0px))}
+  /* the size chosen in the settings: everything but the map and the battle board */
+  .dock-float>.steps,.dock-float .net,.dock-float .top .x,.dock-float .round,.dock-float .help,.dock-float .guides,.dock-float .dock,.dock-float .terrain,.dock-float .zoom button{zoom:var(--ui)}.dock-float .side .chip,.dock-float .crew>div{zoom:var(--crew)}
   .dock-float>.steps{position:absolute;z-index:3;top:12px;left:50%;translate:-50%;width:400px;padding:6px 12px 0;border:1px solid var(--line);border-radius:14px;background:var(--glass)}.dock-float>.steps li{padding-bottom:6px;font-size:13.5px}
   .dock-float .net{position:absolute;z-index:3;top:56px;left:50%;translate:-50%;padding:4px 14px;border-radius:14px}
   /* top left: the menu, the help, the latest actions, the round */
@@ -177,20 +183,24 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
   .dock-float .round{position:absolute;grid-area:auto;top:20px;left:164px;background:var(--glass)}
   .dock-float .guides{display:block;z-index:4;top:12px;left:112px;right:auto;bottom:auto}.dock-float .guides .only{top:0;left:0}
   .dock-float .guides button:not(.only){display:none}.dock-float .guides.open button:not(.only){display:flex;align-items:center;gap:10px;left:-50px;width:190px;padding:0 13px;border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 6px 20px #000a}
-  .dock-float .guides button:not(.only)::after{content:attr(title);font-size:15px}.dock-float .guides button:nth-child(1){top:50px}.dock-float .guides button:nth-child(2){top:97px}.dock-float .guides button:nth-child(3){top:144px}
-  /* right: each player above their warbands */
-  .dock-float .side{grid-area:1/1;place-self:start end;grid-template-columns:auto;justify-items:end;margin:0;padding:12px 12px 12px 4px}
+  .dock-float .guides button:not(.only)::after{content:attr(title);font-size:15px}.dock-float .guides button:nth-child(1){top:50px}.dock-float .guides button:nth-child(2){top:97px}.dock-float .guides button:nth-child(3){top:144px}.dock-float .guides button:nth-child(4){top:191px}
+  /* right: each player above their warbands, at the height of the middle of the map */
+  .dock-float .side{grid-area:1/1;place-self:center end;grid-template-columns:auto;justify-items:end;margin:0 0 calc(106px*var(--ui));max-height:calc(100% - 106px*var(--ui));padding:6px 12px 6px 6px}
   .dock-float .side .chip{flex-direction:row-reverse}.dock-float .side .chip b{margin:0 7px 0 0}.dock-float .crew>div{justify-items:end;direction:rtl}.dock-float .crew button{direction:ltr;background:var(--glass)}
   /* the card of the actions: at the bottom, next to the land just tapped (.near, placed by app.js), or on the left of a battle.
      It must not be positioned nor moved with translate: the timer, at the very top of the screen, would follow it */
   .dock-float .dock{grid-area:1/1;z-index:2;place-self:end center;margin-bottom:12px;width:max-content;min-width:400px;max-width:min(940px,calc(100% - 270px));height:auto;max-height:calc(100% - 80px);flex-direction:row;align-items:center;gap:18px;padding:12px 16px 12px 14px;border:1px solid var(--line);border-left:6px solid var(--who);border-radius:18px;background:var(--glass);box-shadow:0 8px 34px #000b}
-  .dock-float .dock>.say{flex:0 1 auto;max-width:280px}.dock-float .dock>.scroll{flex:0 1 auto;min-width:0;max-height:220px}.dock-float .dock>.scroll:empty{display:none}.dock-float .dock>.actions{width:236px;margin-left:auto}
-  .dock-float .dock .scene.box{overflow:visible;flex-direction:row;align-items:center;gap:20px}.dock-float .box .body{min-width:330px;max-height:240px;padding-block:5px}.dock-float .box .row{width:220px;flex-wrap:wrap}.dock-float .box .row .main{flex:1 0 60%}.dock-float .box .row .quiet{flex:1 0 auto}
+  .dock-float .dock>.say{flex:0 1 auto;max-width:280px}.dock-float .dock>.scroll{flex:0 1 auto;min-width:0;max-height:340px;padding-block:3px;scrollbar-width:thin}.dock-float .dock>.scroll:empty{display:none}.dock-float .dock>.actions{width:236px;margin-left:auto}
+  .dock-float .dock .scene.box{overflow:visible;flex-direction:row;align-items:center;gap:20px}.dock-float .box .body{min-width:330px;max-height:300px;padding-block:9px;scrollbar-width:none}.dock-float .box .row{width:220px;flex-wrap:wrap}.dock-float .box .row .main{flex:1 0 60%}.dock-float .box .row .quiet{flex:1 0 auto}
   .dock-float .dock .timer{top:0}
   .dock-float .dock.near{place-self:start;width:392px;min-width:0;margin-bottom:0;flex-direction:column;align-items:stretch;gap:10px;transition:margin .18s}.dock-float .near>.say{max-width:none}.dock-float .near>.actions{width:auto;margin:0}
   /* a battle: the board as high as the screen, the card on its left */
-  .dock-float .arena{top:58px;left:calc(50% + 105px);height:calc(100% - 70px);max-width:calc(100% - 454px)}.dock-float .terrain{left:auto;right:12px;bottom:12px}
+  .dock-float .arena{top:calc(58px*var(--ui));left:calc(50% + 93px*var(--ui));height:calc(100% - 58px*var(--ui) - 12px);max-width:calc(100% - 474px*var(--ui))}.dock-float .terrain{left:auto;right:12px;bottom:12px}
   .dock-float.in-battle .dock{place-self:end start;margin:0 0 12px 12px;width:304px;min-width:0;min-height:236px;flex-direction:column;align-items:stretch;gap:10px}
   .dock-float.in-battle .dock>.say{max-width:none}.dock-float.in-battle .dock>.scroll{flex:1 1 auto;max-height:none}.dock-float.in-battle .dock>.actions{width:auto;margin:0}
   .dock-float.in-battle .scene.box{flex-direction:column;align-items:stretch}.dock-float.in-battle .box .body{min-width:0;max-height:none}.dock-float.in-battle .box .row{width:100%}
+  /* windows, home page, tutorial */
+  .sheet{zoom:var(--ui,1);max-height:calc(90vh/var(--ui,1));width:min(560px,calc(90vw/var(--ui,1)))}.sheet.large{width:calc(90vw/var(--ui,1))}.home>:not(.veil),.bubble,.veil .scene{zoom:var(--ui,1)}
 }
+/* a low window: the home page fits without scrolling */
+@media(min-width:900px) and (max-height:800px){.home{gap:16px;padding-top:16px;padding-bottom:8px}.apart{margin-top:4px;padding-top:14px}}
