@@ -9,7 +9,7 @@ Two-player browser game (the owner and their dad), inspired by Titan. Goal: shor
 - React 18 UMD from cdnjs, no build step, no JSX (`h()` calls).
 
 ## The game
-Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `draw.js` (icons, tiles, map, battle board), `tuto.js` (tutorial), `app.js` (screens). `style.css` for the look.
+Plain scripts sharing globals, loaded in this order: `rules.js` (pure rules, no screen), `bot.js`, `net.js` (saving, sync, picture pack), `text.js` (translations), `sound.js` (sounds, music), `draw.js` (icons, tiles, map, battle board), `tuto.js` (tutorial), `app.js` (screens). `style.css` for the look.
 - Modes (`MODES`): `beginner` (30 lands, 5 creatures at the start, battles on the board without obstacles, 5 rounds), `medium` (30 lands, 6 at the start, battles on the board, obstacles only), `advanced` (96 lands, all effects, screens of 900px and more only). Battles are always played by hand, in every mode: never resolve them automatically. Strikes back come once all the attacks of a player are done, as in Titan; automatic or by hand (`cfg.back`), chosen for each new game.
 - A warband holds 7 creatures at most in every mode, as in Titan (`cap()`): the owner wants the same number everywhere. A game with a single warband each, never split and without a limit, was tried and dropped by the owner.
 - Play online, or against the bot (`g.bot` = `{seat, level}`, 0 easy, 1 hard). `botStep()` plays one action. It splits its full warbands, in `advanced` too, up to `BANDS` warbands: without that they stay full, recruit nothing, and games hardly end. `FEAR` is the weight of danger on the map. It flees only hopeless battles: fleeing more often made it lose more games. It must never read the creatures of the other player's warbands: it guesses from their size. It gets bolder with time so that games end.
@@ -67,9 +67,16 @@ The page has only: play a two-player game (online), play against a bot, tutorial
 Giving up goes back to the home page. A game given up (`g.quit`) is closed for good: both devices forget its code, no "continue" and no rematch on the same link, and opening the link only says who gave up.
 
 ## Menu
-Home, settings (language, pictures, delay before an action is done by itself; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide, battle guide, separator, give up. Every line has an icon. Keep that order. In a battle the battle guide replaces the movement guide among the buttons. Three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
+Home, settings (language, pictures, volumes, delay before an action is done by itself; also on the home page), copy link (online), separator, creature guide, recruiting guide, movement guide, battle guide, separator, give up. Every line has an icon. Keep that order. In a battle the battle guide replaces the movement guide among the buttons. Three guides also have buttons that are always visible under the top bar: one tap instead of two, with an icon for the latest actions (`g.log`) next to them.
 
 No notifications: the owner found it too complicated. While waiting online, a button opens the phone's share menu with "À toi de jouer !" and the invite link.
+
+## Sound
+- `sound.js`, a single global `Sound`. Everything is computed on the device (Web Audio): no audio file, nothing recorded, nothing to license. The tune is original: keep it so.
+- Two volumes in the settings, 0 to 100: music (`titan2Music`, 40 by default) and sound effects (`titan2Effects`, 70). `FULL` sets the balance between the two.
+- What the other side does and every dice roll are heard from `Scene`; what the player does on their own has no scene and is heard from `act()`. Do not play the same event in both. The blows follow the result: a blow per hit up to three, a whistle for a miss, a fall for a creature slain.
+- Browsers allow sound only after a first tap: nothing plays before, nor waits to be played later. All is silent while the page is hidden, except the bell of an online turn that comes back (in battle it rings only then).
+- Blows must keep overtones (`thud`): the small speaker of a phone plays nothing low.
 
 ## Look
 - French word for a warband is "compagnie". Each has a medieval emblem (`SYM`, SVG paths): no hearts or card suits. Buttons acting on a warband show its emblem (`Emblem`).

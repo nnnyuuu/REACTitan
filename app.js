@@ -7,6 +7,12 @@ const Tool=(label,onClick,icon,short)=>h("button",{key:label,className:"btn tool
 const Switch=(label,on,flip)=>h("div",{className:"field-row",key:label},h("span",null,label),h("button",{className:"switch",role:"switch","aria-checked":!!on,"aria-label":label,onClick:flip},h("i")));
 const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h("span",null,label),h("div",{className:"seg",role:"group","aria-label":label},options.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t))));
 
+// a volume, from silence on the left to full on the right
+function Volume({label,kind}){
+  const[v,setV]=useState(Sound.level(kind));
+  return h("label",{className:"field-row"},h("span",null,label),h("span",{className:"volume"},h("input",{type:"range",min:0,max:100,step:5,value:v,"aria-valuetext":v?v+" %":tr("Coupé","Off"),onChange:e=>{const n=+e.target.value;setV(n);Sound.set(kind,n)}}),h("output",null,v?v+" %":tr("Coupé","Off"))));
+}
+
 // a player of the new game: a square of their color, then the name (row). A tap on the square opens the colors; the one of the other player cannot be taken
 const Player=(o,f,setF,name,row)=>h("div",{className:"player",key:"player"+o},h("div",{className:"player-row"},
   h("button",{className:"swatch",style:{background:PALETTE[f.col[o]][0]},"aria-expanded":f.pal===o,"aria-label":tr("Couleur : ","Color: ")+name+", "+colorName(f.col[o]),title:tr("Changer la couleur","Change the color"),onClick:()=>setF({...f,pal:f.pal===o?null:o})}),row),
@@ -88,6 +94,17 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
     if(phase===1){const i=setInterval(()=>spin(x=>x+1),90),t=setTimeout(()=>{reveal();setPhase(2)},900);return()=>{clearInterval(i);clearTimeout(t)}}
     if(secs){const t=setTimeout(()=>run.current(),secs*1000);return()=>clearTimeout(t)}
   },[phase,secs]);
+  // what is heard: a scene without a number is only a question to the player
+  useEffect(()=>{
+    if(!s.id)return;
+    if(phase===1)return Sound.roll(hit?s.e[5].length:1);
+    if(phase<2)return;
+    if(die)return Sound.play("land");
+    if(hit){const q=s.e[12],u=q&&b&&b.u,x=u&&u[q[0]],y=u&&u[q[1]];return Sound.blows(s.e[2],!!(x&&y&&x.at&&y.at)&&hd(x.at,y.at)>1,s.e[6],s.e[7].length>0)}
+    if(s.k==="battle")return Sound.play("battle");
+    if(s.won)return Sound.end(s.o!==undefined&&(seat<0||s.o===seat),false,s.won.length>0);
+    Sound.deed(s.l[0]);
+  },[phase]);
   const go=()=>phase===0?s.ask?ok():setPhase(1):phase===2?ok():undefined;run.current=go;
   const press=h("button",{className:"btn main",ref:btn,"aria-disabled":phase===1||(phase===0&&!own),onClick:go},s.k==="do"?[s.icon&&h(React.Fragment,{key:"i"},Icon(s.icon)),h("span",{key:"t"},s.btn)]:s.k==="battle"?[Icon("fight"),h("span",{key:"t"},tr("Au combat !","To battle!"))]:phase===2||!own||(die&&!s.ask)?"OK":die?tr("Lancer le dé","Roll the die"):tr("Lancer les dés","Roll the dice"));
   const timer=secs>0&&h("i",{key:"timer"+phase,className:"timer",style:{animationDuration:secs+"s"}}),more=(later||[]).map(([t,f])=>Btn(t,f,"quiet")),free=phase===2&&!["battle","do"].includes(s.k);
@@ -223,7 +240,10 @@ function App(){
       const prev=last.current;last.current=x;
       pick(null);setParting(null);set(x);setSynced(true);
       if(prev.win!==null&&x.win===null)setOff([]);
-      const moved=actor(x)!==actor(prev),k=first?0:Math.max(0,(moved||x.win!==null?x.news||0:x.acc||0)-(prev.acc||0)),ev=x.log.slice(0,k).reverse(),ends=ev.filter(e=>["win","draw"].includes(e[0]));
+      const moved=actor(x)!==actor(prev);
+      // a bell when the turn comes back; in a battle only if the page is hidden
+      if(!first&&moved&&actor(x)===session.seat&&x.win===null&&(!x.b||document.hidden))Sound.play("turn");
+      const k=first?0:Math.max(0,(moved||x.win!==null?x.news||0:x.acc||0)-(prev.acc||0)),ev=x.log.slice(0,k).reverse(),ends=ev.filter(e=>["win","draw"].includes(e[0]));
       const deeds=ev.filter(e=>DEED[e[0]]&&e[OWNER[e[0]]]!==session.seat).length,seen=!first?diceScenes(prev,x,ev,deeds>0&&deeds<7):[];
       if(!first&&prev.b&&x.b&&prev.b.u.length===x.b.u.length){const i=x.b.u.findIndex((u,i)=>u.at+""!==prev.b.u[i].at+"");setLook(i<0?null:i)}
       const whole=actor(x)===session.seat&&!x.b&&!x.ph?theirTurn(x):[],news=whole.length?whole:x.news?x.log.slice(0,x.news).filter(e=>real(e)&&(first||!FIGHT.includes(e[0]))).reverse():[];
@@ -250,6 +270,8 @@ function App(){
     // the card of the creature the other side just moved
     const walked=g.b&&n.b&&actor(g)!==seat&&g.b.u.length===n.b.u.length?n.b.u.findIndex((u,i)=>u.at+""!==g.b.u[i].at+""):-1;setLook(walked<0?null:walked);if(turn){pick(null);setCopied("")}
     if(live&&wire.current)wire.current.push(n);
+    // what the player does has no scene: it is heard at once
+    if(actor(g)===seat&&!duel){ev.filter(e=>e[0]!=="step").forEach(Sound.deed);if(g.b&&n.b&&g.b.u.some((u,i)=>n.b.u[i]&&n.b.u[i].at&&u.at+""!==n.b.u[i].at+""))Sound.play("hop")}
     // no need to repeat what the player just did on the map
     show(ev.filter(e=>!(["move","split","step"].includes(e[0])&&e[OWNER[e[0]]]===seat)));
     const ends=ev.filter(e=>["win","draw"].includes(e[0])),seen=diceScenes(g,n,ev,duel||(g.bot&&actor(g)===g.bot.seat));
@@ -291,6 +313,9 @@ function App(){
     if(tuto.auto){if(sheet)return;const t=setTimeout(()=>{act(tuto.auto);setStep(step+1)},1300);return()=>clearTimeout(t)}
     if((tuto.skip&&tuto.skip(g))||(tuto.until&&tuto.until(g,{sel,sheet,parting,aimed:aim?aim[2]:null})))setStep(step+1);
   },[g,sel,sheet,parting,aim,step,!!tuto,scenes.length]);
+  // the end of the game, or of a battle told in a window (tutorial, practice), once the scenes are over
+  const finale=home||!session||scenes.length?"":over?"game":sheet&&(sheet.k==="practiced"||(sheet.k==="report"&&!sheet.turn))?"battle":"";
+  useEffect(()=>{if(!finale)return;const e=finale==="battle"&&sheet.l.find(x=>x[0]==="win");Sound.end(finale==="game"?g.win!==2&&(duel||g.win===seat):!!e&&e[5]===seat,finale==="game")},[finale]);
   const play=vs=>mustLearn()?startTuto({vs}):setSheet({k:"new",vs});
 
   // ---- starting
@@ -489,7 +514,7 @@ function App(){
     if(k==="moving")return h(Sheet,{title:tr("Guide de mouvement","Movement guide"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
     if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("Les deux derniers tours. La plus récente est en haut.","The last two rounds. The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1})))));
-    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you.")));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),h(Volume,{label:tr("Musique","Music"),kind:"music"}),h(Volume,{label:tr("Effets sonores","Sound effects"),kind:"fx"}),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you.")));
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
