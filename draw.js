@@ -2,7 +2,7 @@
 const h=React.createElement,{useState,useEffect,useRef}=React;
 const ART={};
 const ICON={
-  log:"M3 4H6V7H3ZM8.500 4.300H21V6.700H8.500ZM3 10.500H6V13.500H3ZM8.500 10.800H21V13.200H8.500ZM3 17H6V20H3ZM8.500 17.300H21V19.700H8.500Z",learn:"M12 3L23.500 9 12 15 0.500 9ZM5 13.200L12 16.900 19 13.200V18Q12 23 5 18Z",gear:"M10 1H14L14.700 4.200 16.900 5.100 19.700 3.400 22 6.900 20 9.300 20.300 12 23 14 21.300 17.600 18 17.300 16.200 19 16 22.500H12.200L10.800 19.600 8.300 18.900 5.300 20.500 2.600 17.500 4.200 14.600 3.600 12.200 1 10.500 2.400 6.700 5.700 6.700 7.500 4.700ZM12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z",
+  log:"M3 4H6V7H3ZM8.500 4.300H21V6.700H8.500ZM3 10.500H6V13.500H3ZM8.500 10.800H21V13.200H8.500ZM3 17H6V20H3ZM8.500 17.300H21V19.700H8.500Z",learn:"M12 3L23.500 9 12 15 0.500 9ZM5 13.200L12 16.900 19 13.200V18Q12 23 5 18Z",die:"M5 2H19Q22 2 22 5V19Q22 22 19 22H5Q2 22 2 19V5Q2 2 5 2ZM5.6 7.5A1.9 1.9 0 1 0 9.4 7.5A1.9 1.9 0 1 0 5.6 7.5ZM10.1 12A1.9 1.9 0 1 0 13.9 12A1.9 1.9 0 1 0 10.1 12ZM14.6 16.5A1.9 1.9 0 1 0 18.4 16.5A1.9 1.9 0 1 0 14.6 16.5Z",sound:"M2 9H6L12 4V20L6 15H2ZM14.500 8.200Q18 12 14.500 15.800L16 17.200Q20.700 12 16 6.800ZM17.600 5.200Q23 12 17.600 18.800L19.100 20.200Q25.500 12 19.100 3.800Z",gear:"M10 1H14L14.700 4.200 16.900 5.100 19.700 3.400 22 6.900 20 9.300 20.300 12 23 14 21.300 17.600 18 17.300 16.200 19 16 22.500H12.200L10.800 19.600 8.300 18.900 5.300 20.500 2.600 17.500 4.200 14.600 3.600 12.200 1 10.500 2.400 6.700 5.700 6.700 7.500 4.700ZM12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z",
   home:"M12 2L23 11.500 21.300 13.300 20 12.200V22H14V15H10V22H4V12.200L2.700 13.300 1 11.500Z",flag:"M4 2H6.500V3H21L17.500 8.500 21 14H6.500V22H4Z",
   foot:"M9.5 12.6C9.8 15.6 8 16.6 8.4 19.6C8.7 23.2 3.8 23.4 3.8 19.8C3.8 17 2.3 15.6 2.5 13C2.8 10 9.2 9.6 9.5 12.6ZM6.95 8.3A1.55 1.8 0 1 0 10.05 8.3A1.55 1.8 0 1 0 6.95 8.3ZM4.45 8.2A1.05 1.25 0 1 0 6.55 8.2A1.05 1.25 0 1 0 4.45 8.2ZM2.35 9.2A0.95 1.1 0 1 0 4.25 9.2A0.95 1.1 0 1 0 2.35 9.2ZM14.3 7.2C14 10.2 15.8 11.2 15.4 14.2C15.1 17.8 20 18 20 14.4C20 11.6 21.5 10.2 21.3 7.6C21 4.6 14.6 4.2 14.3 7.2ZM13.75 2.9A1.55 1.8 0 1 0 16.85 2.9A1.55 1.8 0 1 0 13.75 2.9ZM17.25 2.8A1.05 1.25 0 1 0 19.35 2.8A1.05 1.25 0 1 0 17.25 2.8ZM19.55 3.8A0.95 1.1 0 1 0 21.45 3.8A0.95 1.1 0 1 0 19.55 3.8Z",dragon:"M2 23C1.500 15 4 9.500 9 7.500L3.500 2 12.500 5.500 12 1 16.500 6.300C19.500 7 22 9.500 23.500 13L21.800 15.500 14.500 14.800 21 17.300 18.500 19.500C15.500 19.800 13 19.300 11.300 18.200C10.500 19.800 10.800 21.500 11.800 23ZM14.300 9.300L15.200 11.600 18.300 11Z",recruit:"M9 2A4.500 4.500 0 1 0 9 11A4.500 4.500 0 1 0 9 2ZM1 22Q1 13 9 13Q17 13 17 22ZM17.500 4H20V7.500H23.500V10H20V13.500H17.500V10H14.500V7.500H17.500Z",
   menu:"M3 5H21V7.5H3ZM3 10.8H21V13.3H3ZM3 16.5H21V19H3Z",close:"M5 3.5L12 10.5 19 3.5 20.5 5 13.5 12 20.5 19 19 20.5 12 13.5 5 20.5 3.5 19 10.5 12 3.5 5Z",
@@ -50,26 +50,44 @@ const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"
 
 // Size of the drawing of the map
 const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
-// The map in its own frame: it scrolls, and zooms with two fingers, ctrl + wheel or the buttons. Nothing else on the screen moves.
+// The map in its own frame: it scrolls, or is dragged with the mouse, and zooms with two fingers, the wheel or the buttons. Nothing else on the screen moves.
 // zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
 function MapView({points,draw}){
   const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
-  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
-  // x, y: the point of the frame that stays still
-  const zoomTo=(v,x,y)=>{
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);const glide=useRef(null);now.current={fit,z:glide.current?now.current.z:z,W,H};
+  // x, y: the point of the frame that stays still. live: only the picture changes, the screen is drawn again once the zoom is over
+  const zoomTo=(v,x,y,live)=>{
     const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;
     v=Math.max(1,Math.min(3,v));const q=e.getBoundingClientRect(),r=s.getBoundingClientRect(),fx=(x-r.left+q.left)/r.width,fy=(y-r.top+q.top)/r.height;
     s.style.width=n.W*n.fit*v+"px";s.style.height=n.H*n.fit*v+"px";const t=s.getBoundingClientRect();
-    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;setZoom(v);store("titan2Zoom",v);
+    e.scrollLeft+=t.left-q.left+fx*t.width-x;e.scrollTop+=t.top-q.top+fy*t.height-y;n.z=v;if(!live){setZoom(v);store("titan2Zoom",v)}
+  };
+  // a smooth zoom: each notch of the wheel moves the aim a little, the map glides to it
+  const glideTo=(k,x,y)=>{
+    const o=glide.current,to=Math.max(1,Math.min(3,(o?o.to:now.current.z)*k));if(o){Object.assign(o,{to,x,y});return}
+    if(calm())return zoomTo(to,x,y);
+    const run=glide.current={to,x,y,at:performance.now()},step=t=>{
+      if(glide.current!==run||!el.current)return;
+      const d=Math.min(50,Math.max(1,t-run.at)),z=now.current.z;run.at=t;
+      if(Math.abs(run.to/z-1)<.002){glide.current=null;return zoomTo(run.to,run.x,run.y)}
+      zoomTo(z*(run.to/z)**(1-Math.exp(-d/85)),run.x,run.y,true);requestAnimationFrame(step);
+    };requestAnimationFrame(step);
   };
   useEffect(()=>{
     const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
     const watch=new ResizeObserver(size);watch.observe(e);let from=null;
     const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
-    const start=v=>{from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
-    const wheel=v=>{if(!v.ctrlKey)return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY/300),v.clientX-q.left,v.clientY-q.top)};
+    const start=v=>{if(glide.current){glide.current=null;zoomTo(now.current.z,0,0)}from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
+    // a sideways gesture on a touchpad still scrolls
+    const wheel=v=>{if(!v.ctrlKey&&Math.abs(v.deltaX)>Math.abs(v.deltaY))return;v.preventDefault();const q=e.getBoundingClientRect();glideTo(Math.exp(-Math.max(-120,Math.min(120,v.deltaY*(v.deltaMode?33:1)))/(v.ctrlKey?400:1300)),v.clientX-q.left,v.clientY-q.top)};
+    // dragged with the mouse, since the wheel zooms; the click at the end of a drag is not a tap on a land
+    let grab=null,slid=false;
+    const down=v=>{slid=false;if(v.pointerType==="mouse"&&v.button===0)grab=[v.clientX,v.clientY,e.scrollLeft,e.scrollTop]};
+    const drag=v=>{if(!grab)return;if(!(v.buttons&1)){grab=null;return}const x=v.clientX-grab[0],y=v.clientY-grab[1];if(!slid&&Math.hypot(x,y)<6)return;slid=true;e.scrollLeft=grab[2]-x;e.scrollTop=grab[3]-y};
+    const up=()=>{grab=null},click=v=>{if(slid&&e.contains(v.target)){v.stopPropagation();v.preventDefault()}slid=false};
+    e.addEventListener("pointerdown",down);addEventListener("pointermove",drag);addEventListener("pointerup",up);addEventListener("click",click,true);
     e.addEventListener("touchstart",start,{passive:true});e.addEventListener("touchmove",move,{passive:false});e.addEventListener("wheel",wheel,{passive:false});
-    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel)};
+    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel);e.removeEventListener("pointerdown",down);removeEventListener("pointermove",drag);removeEventListener("pointerup",up);removeEventListener("click",click,true)};
   },[]);
   // follow what matters: the chosen warband and the lands it can reach, or the place where the other side acts
   useEffect(()=>{
@@ -81,7 +99,7 @@ function MapView({points,draw}){
       return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
     e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   },[points+"",fit>0,MAP]);
-  const by=k=>()=>box&&zoomTo(z*k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  const by=k=>()=>box&&glideTo(k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
   return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
     h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
 }
@@ -116,7 +134,7 @@ const GROUND={tree:["#2c1c22","M0 0L0 -20M0 0L17 -10M0 0L17 10M0 0L0 20M0 0L-17 
 const Ground=k=>{const[f,d,c]=GROUND[k];return h("g",{pointerEvents:"none"},f&&h("polygon",{points:flat(0,0,27),fill:f,stroke:"none"}),h("path",{d,stroke:c,strokeWidth:k==="sand"?3:2,strokeLinecap:"round",fill:"none"}))};
 const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+y).join(""),dune:[-11,-5.5,0,5.5,11].map(y=>"M21.5,"+y+"h.1").join(""),cliff:[-9,0,9].map(y=>"M19,"+(y-4)+"L24.5,"+y+"L19,"+(y+4)+"Z").join(""),wall:"M23,-13V13M19,-12V-8M19,-4V0M19,4V8M19,11V13"};
 const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
-// the battle board. sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
+// the battle board. from: the hex that the creature looked at has just left, sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
 // Where each warband comes in: a line in its color along its side and its emblem in the corner; arrows while creatures can still come in
 const CORNER=[[[126,-136],[-126,-136]],[[-126,-136],[126,136]],[[-126,136],[126,-136]]];
 function Gates({g}){
@@ -133,13 +151,13 @@ function Gates({g}){
       h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",{x:cx,y:cy+18,fill:col},g.n[w.o].slice(0,8)));
   });
 }
-function Field({g,sel,look,moves,aims,hot,ready,tap}){
+function Field({g,sel,look,from,moves,aims,hot,ready,tap}){
   const b=g.b,main=b.u[sel];
   // the enlarged creature is drawn last, above its neighbours
   const top=p=>b.u.some(u=>(u===main||u===look)&&u.at&&hd(u.at,p)===0)?1:0;
   return h("svg",{viewBox:"-150 -165 300 330",className:"field"},[...FIELD].sort((p,q)=>top(p)-top(q)).map(p=>{
     const[x,y]=place(p,30),u=b.u.find(v=>v.at&&hd(v.at,p)===0),go=moves.some(q=>hd(q,p)===0),aim=u&&aims.includes(u),k=ground(b,p),sides=HZ[b.land].side[p+""],full=u&&pow(g,u),left=u&&Math.max(0,full-u.dmg);
-    return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
+    return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":"")+(from&&hd(from,p)===0?" was":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
       h("g",{transform:`translate(${x},${y})`,opacity:go?.5:1},k&&Ground(k),sides&&Object.entries(sides).filter(([,m])=>shown(b,m)).map(([d,m])=>Side(m,+d))),
       u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right
