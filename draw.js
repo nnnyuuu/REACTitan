@@ -116,7 +116,7 @@ const GROUND={tree:["#2c1c22","M0 0L0 -20M0 0L17 -10M0 0L17 10M0 0L0 20M0 0L-17 
 const Ground=k=>{const[f,d,c]=GROUND[k];return h("g",{pointerEvents:"none"},f&&h("polygon",{points:flat(0,0,27),fill:f,stroke:"none"}),h("path",{d,stroke:c,strokeWidth:k==="sand"?3:2,strokeLinecap:"round",fill:"none"}))};
 const SIDE={slope:[-12,-9,-6,-3,0,3,6,9,12].map(y=>"M24,"+y+"L"+(y%2?18:20)+","+y).join(""),dune:[-11,-5.5,0,5.5,11].map(y=>"M21.5,"+y+"h.1").join(""),cliff:[-9,0,9].map(y=>"M19,"+(y-4)+"L24.5,"+y+"L19,"+(y+4)+"Z").join(""),wall:"M23,-13V13M19,-12V-8M19,-4V0M19,4V8M19,11V13"};
 const Side=(k,i)=>h("path",{key:k+i,d:SIDE[k],transform:"rotate("+(60*i-90)+")",stroke:"#2c1810",strokeWidth:{slope:1.3,dune:4.5,cliff:1,wall:4}[k],strokeLinecap:k==="dune"?"round":"butt",fill:k==="cliff"?"#2c1810":"none",pointerEvents:"none"});
-// the battle board. sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
+// the battle board. from: the hex that the creature looked at has just left, sel: selected creature, look: the one whose card is shown, moves: hexes it can enter, aims: enemies it can strike, hot: enemies anyone can strike
 // Where each warband comes in: a line in its color along its side and its emblem in the corner; arrows while creatures can still come in
 const CORNER=[[[126,-136],[-126,-136]],[[-126,-136],[126,136]],[[-126,136],[126,-136]]];
 function Gates({g}){
@@ -133,13 +133,13 @@ function Gates({g}){
       h("rect",{x:cx-12,y:cy-18,width:24,height:24,rx:6,fill:m.bg}),h("svg",{x:cx-9,y:cy-15,width:18,height:18,viewBox:"0 0 24 24"},h("path",{d:m.d,fill:m.fill,fillRule:"evenodd"})),h("text",{x:cx,y:cy+18,fill:col},g.n[w.o].slice(0,8)));
   });
 }
-function Field({g,sel,look,moves,aims,hot,ready,tap}){
+function Field({g,sel,look,from,moves,aims,hot,ready,tap}){
   const b=g.b,main=b.u[sel];
   // the enlarged creature is drawn last, above its neighbours
   const top=p=>b.u.some(u=>(u===main||u===look)&&u.at&&hd(u.at,p)===0)?1:0;
   return h("svg",{viewBox:"-150 -165 300 330",className:"field"},[...FIELD].sort((p,q)=>top(p)-top(q)).map(p=>{
     const[x,y]=place(p,30),u=b.u.find(v=>v.at&&hd(v.at,p)===0),go=moves.some(q=>hd(q,p)===0),aim=u&&aims.includes(u),k=ground(b,p),sides=HZ[b.land].side[p+""],full=u&&pow(g,u),left=u&&Math.max(0,full-u.dmg);
-    return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
+    return h("g",{key:p+"",className:"hex"+(go?" go":"")+(aim?" aim":u&&hot.includes(u)?" hot":"")+(from&&hd(from,p)===0?" was":""),onClick:()=>tap(p,u,go)},h("polygon",{points:flat(x,y,29)}),
       h("g",{transform:`translate(${x},${y})`,opacity:go?.5:1},k&&Ground(k),sides&&Object.entries(sides).filter(([,m])=>shown(b,m)).map(([d,m])=>Side(m,+d))),
       u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right

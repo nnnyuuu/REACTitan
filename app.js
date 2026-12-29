@@ -7,11 +7,14 @@ const Tool=(label,onClick,icon,short)=>h("button",{key:label,className:"btn tool
 const Switch=(label,on,flip)=>h("div",{className:"field-row",key:label},h("span",null,label),h("button",{className:"switch",role:"switch","aria-checked":!!on,"aria-label":label,onClick:flip},h("i")));
 const Seg=(label,value,set,options)=>h("div",{className:"field-row",key:label},h("span",null,label),h("div",{className:"seg",role:"group","aria-label":label},options.map(([v,t])=>h("button",{key:v,className:v===value?"on":"","aria-pressed":v===value,onClick:()=>set(v)},t))));
 
+const Slide=(label,value,set,min,max,step,text)=>h("label",{key:label,className:"field-row"},h("span",null,label),h("span",{className:"slide"},h("input",{type:"range",min,max,step,value,"aria-valuetext":text,onChange:e=>set(+e.target.value)}),h("output",null,text)));
 // a volume, from silence on the left to full on the right
 function Volume({label,kind}){
   const[v,setV]=useState(Sound.level(kind));
-  return h("label",{className:"field-row"},h("span",null,label),h("span",{className:"volume"},h("input",{type:"range",min:0,max:100,step:5,value:v,"aria-valuetext":v?v+" %":tr("Coupé","Off"),onChange:e=>{const n=+e.target.value;setV(n);Sound.set(kind,n)}}),h("output",null,v?v+" %":tr("Coupé","Off"))));
+  return Slide(label,v,n=>{setV(n);Sound.set(kind,n)},0,100,5,v?v+" %":tr("Coupé","Off"));
 }
+// games with a bot: seconds each action stays on the screen, 0 for "until a tap", at the far right
+const Pace=(v,set)=>Slide(tr("Temps entre les actions","Time between actions"),v||10.5,n=>set(n>10?0:n),.5,10.5,.5,v?(""+v).replace(".",tr(",","."))+" s":tr("Au clic","On tap"));
 
 // a player of the new game: a square of their color, then the name (row). A tap on the square opens the colors; the one of the other player cannot be taken
 const Player=(o,f,setF,name,row)=>h("div",{className:"player",key:"player"+o},h("div",{className:"player-row"},
@@ -63,7 +66,10 @@ const battleScene=(from,to,l)=>({id:++sceneNo,k:"battle",pop:1,g:from,a:to.w[to.
 // a battle is over: who won, the points and the angels they bring
 const resultScene=(g,l,seat,pop)=>{const e=l.find(x=>x[0]==="win"),w=e&&e[5];return{id:++sceneNo,k:"told",pop,g,l,o:w,won:l.filter(x=>x[0]==="win"&&x[4]>0),title:!e?tr("Égalité","Draw"):seat<0?tr("Fin du combat","End of the battle"):w===seat?tr("Combat gagné !","Battle won!"):tr("Combat perdu","Battle lost")}};
 // seconds a scene stays once it has told its story: the player has nothing to do and sees the list again at the start of their turn
-const stay=(s,pause)=>s.pop?pause:Math.min(pause||9,s.k==="hit"?3.5:s.k==="told"&&s.l[0][0]==="step"?1.4:2.5);
+// pace: the same time for every action, chosen for the games with a bot
+const stay=(s,pause,pace)=>s.pop?pause:pace!==undefined?pace:Math.min(pause||9,s.k==="hit"?3.5:s.k==="told"&&s.l[0][0]==="step"?1.4:2.5);
+// a bot moves one creature in a battle, or a reinforcement joins it (help): g is the board right after, u the creature, from the hex it left
+const walkScene=(g,u,from,help)=>({id:++sceneNo,k:"walk",g,u,from,help,w:g.w[g.b.u[u].s?g.b.d:g.b.a]});
 // where it happens on the map: the land of the warband that acts
 const spotOf=(g,s)=>{const e=s&&s.k==="told"&&s.l[0],w=e&&SIGNED[e[0]]&&g.w.find(w=>w.o===e[OWNER[e[0]]]&&w.sym===e[SIGNED[e[0]]]);return w?{at:w.h,o:w.o}:null};
 // deeds: also one scene for each other action (those of the other side)
@@ -83,23 +89,23 @@ function diceScenes(from,to,ev,deeds){
 // seat -1: a game between two bots, nobody taps anything. The player taps the dice to roll their own (on the map a first window asks for it: s.ask, then the roll starts at once); those of the other side roll by themselves after a short pause; then the window closes with OK, or by itself after `pause` seconds (0: never)
 const Blank=i=>h("svg",{key:i,viewBox:"0 0 30 30",className:"die","aria-hidden":true},h("rect",{x:1,y:1,width:28,height:28,rx:6}),h("text",{x:15,y:21.5,textAnchor:"middle"},"?"));
 // auto: seconds before the dice of the player roll by themselves; later: other choices, under the button; tool: an icon next to it
-// flat: in the bottom panel; hold: another window is open, nothing happens by itself; skip: a tap on the map moves on once the result is there
-function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
+// lead: milliseconds before the other side rolls; flat: in the bottom panel; hold: another window is open, nothing happens by itself; skip: a tap on the map moves on once the result is there
+function Scene({s,seat,ok,pause,auto,lead,reveal,later,tool,note,flat,hold,skip}){
   const g=s.g,b=g.b,hit=s.k==="hit",die=s.k==="roll",own=(hit||die)&&s.e[hit?8:3]===seat,btn=useRef(null),[phase,setPhase]=useState(hit?0:die?own&&!s.ask?1:0:2),[,spin]=useState(0),[away,setAway]=useState(()=>typeof document!=="undefined"&&!!document.hidden),run=useRef(null);// 0 to roll, 1 rolling, 2 result
   if(skip)skip.current=()=>phase===2&&ok();
   const secs=away||hold?0:phase===0?own?auto||0:0:phase===2?pause||0:0;// nothing happens by itself while the page is hidden
   useEffect(()=>{btn.current&&btn.current.focus({preventScroll:true});const f=()=>setAway(!!document.hidden);document.addEventListener("visibilitychange",f);return()=>document.removeEventListener("visibilitychange",f)},[]);
   useEffect(()=>{
-    if(phase===0&&!own){const t=setTimeout(()=>setPhase(1),1100);return()=>clearTimeout(t)}
-    if(phase===1){const i=setInterval(()=>spin(x=>x+1),90),t=setTimeout(()=>{reveal();setPhase(2)},900);return()=>{clearInterval(i);clearTimeout(t)}}
+    if(phase===0&&!own){const t=setTimeout(()=>setPhase(1),lead||1100);return()=>clearTimeout(t)}
+    if(phase===1){const i=setInterval(()=>spin(x=>x+1),90),t=setTimeout(()=>{reveal();setPhase(2)},hit?1500:1000);return()=>{clearInterval(i);clearTimeout(t)}}
     if(secs){const t=setTimeout(()=>run.current(),secs*1000);return()=>clearTimeout(t)}
   },[phase,secs]);
   // what is heard: a scene without a number is only a question to the player
   useEffect(()=>{
     if(!s.id)return;
-    if(phase===1)return Sound.roll(hit?s.e[5].length:1);
-    if(phase<2)return;
-    if(die)return Sound.play("land");
+    if(phase===1)return Sound.roll(hit?s.e[5].length:1,hit);
+    if(phase<2||die)return;
+    if(s.k==="walk")return Sound.play(s.help?"recruit":"hop");
     if(hit){const q=s.e[12],u=q&&b&&b.u,x=u&&u[q[0]],y=u&&u[q[1]];return Sound.blows(s.e[2],!!(x&&y&&x.at&&y.at)&&hd(x.at,y.at)>1,s.e[6],s.e[7].length>0)}
     if(s.k==="battle")return Sound.play("battle");
     if(s.won)return Sound.end(s.o!==undefined&&(seat<0||s.o===seat),false,s.won.length>0);
@@ -129,6 +135,11 @@ function Scene({s,seat,ok,pause,auto,reveal,later,tool,note,flat,hold,skip}){
     return box(a.o,title,h("h2",null,title),h("div",{className:"versus"},camp(a),Icon("fight"),camp(d)),
       note?h("p",{className:"note"},note):h("p",{className:"soft"},tr("Terrain : ","Land: ")+nm(LAND[a.h])+". "+(d.o===seat?tr("Vous placez vos créatures en premier.","You place your creatures first."):g.n[d.o]+tr(" place ses créatures en premier."," places their creatures first."))),
       s.l&&s.l.length>0&&h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1}))));
+  }
+  if(s.k==="walk"){
+    const n=b.u[s.u].n,title=s.help?tr("Renfort","Reinforcement"):s.from?tr("Déplacement","Move"):tr("Entrée au combat","Joining the battle");
+    return box(s.w.o,title,h("h2",null,Emblem(s.w),h("span",null,title," · ",Who(s.w.o===seat?tr("Vous","You"):g.n[s.w.o],s.w.o))),
+      h("div",{className:"event"},h("span",{className:"mini"},Pic(n)),h("div",null,h("b",null,nm(n)),h("div",{className:"soft"},s.help?tr("vient aider la défense.","comes to help the defence."):s.from?tr("change de case.","moves to another hex."):tr("prend place sur le terrain.","takes its place on the board.")))));
   }
   if(s.k==="told"){const title=s.title||tr("Résultat","Result");return box(s.o===undefined?g.p:s.o,title,h("h2",null,h("span",null,title,s.o!==undefined&&[" · ",h("span",{key:"w"},Who(s.o===seat?tr("Vous","You"):g.n[s.o],s.o))])),h("div",{className:"feed"},s.l.map((e,i)=>h(Said,{key:i,e,seat:seat<0?0:seat}))),(s.won||[]).map((e,i)=>h("section",{key:"a"+i,className:"won"},h("h3",null,e[5]===seat?tr("Votre compagnie gagne une créature !","Your warband gains a creature!"):g.n[e[5]]+tr(" gagne une créature"," gains a creature")),h("div",{className:"tiles"},wonAngels(g,e).map((n,k)=>h(Tile,{key:k,n}))))))}
   if(die){
@@ -207,7 +218,7 @@ function App(){
   const[sel,pick]=useState(null),[parting,setParting]=useState(null),[sheet,setSheet]=useState(null),[feed,setFeed]=useState({k:0,l:[]}),[pack,setPack]=useState([0,0]),[copied,setCopied]=useState("");
   const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true,back:1,col:[0,1]})),[step,setStep]=useState(0),[look,setLook]=useState(null);
   const[aim,setAim]=useState(null);// the land tapped once: [turn, warband, land]
-  const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),last=useRef(null),skip=useRef(null);last.current=now;
+  const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),[pace,setPace]=useState(()=>{const v=store("titan2Pace");return v===null||v===undefined||isNaN(+v)?2:+v}),last=useRef(null),skip=useRef(null);last.current=now;
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
   const wire=useRef(null),before=useRef(null),hist=useRef([]);
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
@@ -241,8 +252,8 @@ function App(){
       pick(null);setParting(null);set(x);setSynced(true);
       if(prev.win!==null&&x.win===null)setOff([]);
       const moved=actor(x)!==actor(prev);
-      // a bell when the turn comes back; in a battle only if the page is hidden
-      if(!first&&moved&&actor(x)===session.seat&&x.win===null&&(!x.b||document.hidden))Sound.play("turn");
+      // page hidden: the bell at once, in a battle too. Otherwise it waits for the scenes (heardTurn)
+      if(!first&&moved&&actor(x)===session.seat&&x.win===null&&document.hidden)Sound.play("turn");
       const k=first?0:Math.max(0,(moved||x.win!==null?x.news||0:x.acc||0)-(prev.acc||0)),ev=x.log.slice(0,k).reverse(),ends=ev.filter(e=>["win","draw"].includes(e[0]));
       const deeds=ev.filter(e=>DEED[e[0]]&&e[OWNER[e[0]]]!==session.seat).length,seen=!first?diceScenes(prev,x,ev,deeds>0&&deeds<7):[];
       if(!first&&prev.b&&x.b&&prev.b.u.length===x.b.u.length){const i=x.b.u.findIndex((u,i)=>u.at+""!==prev.b.u[i].at+"");setLook(i<0?null:i)}
@@ -262,19 +273,28 @@ function App(){
   // every move: change a copy, skip forced steps, save or send, and show what happened
   const act=fn=>{
     if(scenes.length)return;
-    const n=clone(g),play=()=>{fn(n);settle(n)};if(tuto)tutoDice(n,play);else play();if(tuto&&!g.b&&n.b)before.current=g;if(live&&packKey())n.pk=n.pk||packKey();
+    // a bot plays: mid is the board right after it moved a creature, before the game goes on by itself
+    const botActs=!!g.bot&&!tuto&&(duel||actor(g)===g.bot.seat);let mid=null;
+    const n=clone(g),play=()=>{fn(n);if(botActs&&g.b&&g.b.phase==="move"&&n.b&&n.b.phase==="move"&&n.b.side===g.b.side)mid=clone(n);settle(n)};if(tuto)tutoDice(n,play);else play();if(tuto&&!g.b&&n.b)before.current=g;if(live&&packKey())n.pk=n.pk||packKey();
     const add=Math.max(0,n.log.length-g.log.length),ev=n.log.slice(0,add).reverse(),botDid=g.bot&&!duel&&actor(g)===g.bot.seat,turn=actor(n)!==actor(g)&&n.win===null;
     n.acc=(g.acc||0)+add;if(turn||n.win!==null){n.news=Math.min(30,n.acc);n.acc=0}
     n.log=lately(n);
     set(n);setParting(null);
     // the card of the creature the other side just moved
-    const walked=g.b&&n.b&&actor(g)!==seat&&g.b.u.length===n.b.u.length?n.b.u.findIndex((u,i)=>u.at+""!==g.b.u[i].at+""):-1;setLook(walked<0?null:walked);if(turn){pick(null);setCopied("")}
+    const walked=g.b&&n.b&&(duel||actor(g)!==seat)&&g.b.u.length===n.b.u.length?n.b.u.findIndex((u,i)=>u.at+""!==g.b.u[i].at+""):-1;setLook(walked<0?null:walked);if(turn){pick(null);setCopied("")}
     if(live&&wire.current)wire.current.push(n);
     // what the player does has no scene: it is heard at once
     if(actor(g)===seat&&!duel){ev.filter(e=>e[0]!=="step").forEach(Sound.deed);if(g.b&&n.b&&g.b.u.some((u,i)=>n.b.u[i]&&n.b.u[i].at&&u.at+""!==n.b.u[i].at+""))Sound.play("hop")}
     // no need to repeat what the player just did on the map
     show(ev.filter(e=>!(["move","split","step"].includes(e[0])&&e[OWNER[e[0]]]===seat)));
-    const ends=ev.filter(e=>["win","draw"].includes(e[0])),seen=diceScenes(g,n,ev,duel||(g.bot&&actor(g)===g.bot.seat));
+    const ends=ev.filter(e=>["win","draw"].includes(e[0])),seen=diceScenes(mid||g,n,botActs?ev.filter(e=>e[0]!=="step"):ev,duel||(g.bot&&actor(g)===g.bot.seat));
+    // each creature a bot moves has its own scene, before the strikes that follow
+    if(mid){
+      const was=g.b.u,to=mid.b.u.findIndex((u,i)=>u.at&&(!was[i]||u.at+""!==was[i].at+"")),k=seen.findIndex(s=>s.k!=="told"),walks=[];
+      if(mid.b.u.length>was.length&&!ev.some(e=>e[0]==="sum"))walks.push(walkScene(mid,was.length,null,1));
+      if(to>=0){walks.push(walkScene(mid,to,was[to]&&was[to].at));setLook(to)}
+      seen.splice(k<0?seen.length:k,0,...walks);
+    }
     // what the bot did on the map since its turn began; battles are followed scene by scene
     const theirs=g.bot&&actor(g)===g.bot.seat;hist.current=theirs?[...hist.current,...ev.filter(e=>real(e)&&!FIGHT.includes(e[0]))]:[];
     const starts=!!n.b&&!g.b&&(duel||actor(g)!==seat);
@@ -291,7 +311,7 @@ function App(){
   const bot=session&&(session.type==="bot"||(practice&&g.b))&&g.bot;
   useEffect(()=>{
     if(!bot||home||sheet||scenes.length||over||(!duel&&me!==bot.seat))return;
-    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),150);
+    const t=setTimeout(()=>act(n=>botStep(n,bot.level)),g.b?30:150);
     return()=>clearTimeout(t);
   },[g,home,!!sheet,scenes.length,session]);// the scenes give the pace
 
@@ -316,6 +336,16 @@ function App(){
   // the end of the game, or of a battle told in a window (tutorial, practice), once the scenes are over
   const finale=home||!session||scenes.length?"":over?"game":sheet&&(sheet.k==="practiced"||(sheet.k==="report"&&!sheet.turn))?"battle":"";
   useEffect(()=>{if(!finale)return;const e=finale==="battle"&&sheet.l.find(x=>x[0]==="win");Sound.end(finale==="game"?g.win!==2&&(duel||g.win===seat):!!e&&e[5]===seat,finale==="game")},[finale]);
+  // the turn passes, once the scenes are over: two notes going down when the player (or a bot of a two-bot game) is done, going up when it is the player's turn
+  const heardTurn=useRef(null),settled=!home&&!!session&&!scenes.length&&!(live&&!synced);
+  useEffect(()=>{
+    if(home||!session||(live&&!synced)){heardTurn.current=null;return}
+    if(!settled)return;
+    const was=heardTurn.current;heardTurn.current=[session,g.t];
+    if(was&&was[0]===session&&g.t>was[1]&&!over)Sound.play(!duel&&g.p===seat?"turn":"pass",.1);
+  },[g.t,settled,session]);
+  const fightRound=!home&&g.b?g.b.round:0;
+  useEffect(()=>{if(fightRound>1)Sound.play("round")},[fightRound]);
   const play=vs=>mustLearn()?startTuto({vs}):setSheet({k:"new",vs});
 
   // ---- starting
@@ -378,7 +408,13 @@ function App(){
   const doneMoving=()=>{const go=()=>{pick(null);setSheet(null);act(advance)};if(b.first[b.side]&&outside)setSheet({k:"ask",title:tr("Des créatures sont restées dehors","Some creatures are still outside"),text:outside+tr(" créature(s) n’ont pas rejoint le combat. Elles seront perdues."," creature(s) did not join the battle. They will be lost."),yes:tr("Finir quand même","Finish anyway"),go});else go()};
   const forMe=()=>act(n=>{const who=actor(n);if(n.b.phase==="move"){bringHelp(n,1);while(moveUnit(n,1));return advance(n)}let k;while(n.b&&(k=bestStrike(n))&&actor(n)===who)strike(n,k.u,k.t);advance(n)});
   const giveBattle=how=>setSheet({k:"ask",title:how==="flee"?tr("Fuir ce combat ?","Flee this battle?"):tr("Abandonner ce combat ?","Concede this battle?"),text:how==="flee"?tr("Votre compagnie est perdue, mais l’ennemi ne gagne que la moitié des points.","Your warband is lost, but the enemy scores only half the points."):tr("Votre compagnie est perdue et l’ennemi gagne tous ses points. Si votre titan est là, vous perdez la partie.","Your warband is lost and the enemy scores all its points. If your titan is there, you lose the game."),yes:tr("Confirmer","Confirm"),go:()=>{setSheet(null);pick(null);act(n=>finish(n,how==="flee"?1:seat===n.w[n.b.d].o?1:0,how))}});
-  const giveUp=()=>setSheet({k:"ask",title:tr("Abandonner la partie ?","Give up the game?"),text:g.n[1-seat]+tr(" gagnera la partie."," will win the game."),yes:tr("Abandonner","Give up"),go:()=>{setSheet(null);act(n=>{n.b=null;n.win=1-seat;n.quit=1});if(live)forget(session.code);else store("titan2Bot",null);setHome(true)}});
+  // leaving ends the game for good, even while an action is being shown: it starts from the real game, not from the one on the screen
+  const leave=()=>{
+    const n=clone(last.current);n.b=null;n.win=1-seat;n.quit=1;n.news=Math.min(30,n.acc||0);n.acc=0;
+    clear();setSheet(null);setHome(true);
+    if(live){set(n);if(wire.current)wire.current.push(n);forget(session.code)}else{store("titan2Bot",null);setSession(null)}
+  };
+  const giveUp=()=>setSheet({k:"ask",title:tr("Quitter la partie ?","Leave the game?"),text:(duel?tr("La partie entre les deux bots s’arrête ici, sans gagnant.","The game between the two bots ends here, without a winner."):tr("Quitter, c’est abandonner : ","Leaving means giving up: ")+g.n[1-seat]+tr(" gagnera la partie."," will win the game."))+" "+tr("Pour la reprendre plus tard, choisissez plutôt Accueil dans le menu.","To come back to it later, choose Home in the menu instead."),yes:duel?tr("Terminer la partie","End the game"):tr("Abandonner et quitter","Give up and leave"),go:leave});
 
   // ---- bottom panel
   const busy=scenes.length>0,theirs=tuto||wait||busy?[]:theirTurn(g);// until the player acts, all that the other side did
@@ -477,7 +513,8 @@ function App(){
   // what fills the bottom panel: what is happening, then what to do, else the usual panel
   const scene=busy&&scenes[0],ending=!!sheet&&["report","practiced"].includes(sheet.k),sum=ending&&sheet.turn&&!busy;// ending: a window that waits for the scenes
   const open=s=>{if(!ending)setSheet(s)};
-  const play1=scene&&h(Scene,{key:"scene"+scene.id,s:scene,flat:!scene.pop,seat:duel?-1:seat,pause:scene.k==="battle"&&scene.pop?0:stay(scene,pause),auto:tuto?0:pause,hold:!!sheet&&!ending,skip,ok:()=>setScenes(l=>l.slice(1)),reveal:()=>setScenes(l=>l.length?[{...l[0],g:l[0].after},...l.slice(1)]:l)});
+  const timed=!!g.bot&&!tuto?pace:undefined,walker=scene&&scene.k==="walk"&&b&&b.u[scene.u];
+  const play1=scene&&h(Scene,{key:"scene"+scene.id,s:scene,flat:!scene.pop,seat:duel?-1:seat,pause:scene.k==="battle"&&scene.pop?0:stay(scene,pause,timed),lead:timed?Math.min(1100,timed*550):0,auto:tuto?0:pause,hold:!!sheet&&!ending,skip,ok:()=>setScenes(l=>l.slice(1)),reveal:()=>setScenes(l=>l.length?[{...l[0],g:l[0].after},...l.slice(1)]:l)});
   const wait1=tuto||(todo&&todo.still)?0:pause,ask1=asking&&h(Scene,{key:todo.id,s:todo.s,flat:!todo.pop,seat,pause:wait1,auto:wait1,ok:todo.ok,tool:todo.tool,later:todo.later||[],note:tuto&&tuto.pop?tuto.x():undefined});
   const inPanel=play1&&!scene.pop?play1:sum?h(Scene,{key:"sum"+g.t,s:{k:"told",g,l:sheet.l,o:1-seat,title:tr("Son tour","Their turn")},flat:1,seat,pause:0,ok:()=>setSheet(null)}):asking&&!todo.pop?ask1:null;
   const dock=h("section",{className:"dock"},steps,inPanel||[h("div",{key:"say"+(b?[b.phase,b.striker,me].join("."):""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(aimed!==null?peek:strip||foe),aimed===null&&news),h("div",{key:"actions",className:"actions"},main)]);
@@ -486,7 +523,7 @@ function App(){
   const hitting=scene&&scene.k==="hit"&&b&&scene.e[12],acting=spotOf(g,scene);
 
   // ---- sheets
-  const shut=()=>setSheet(null);
+  const shut=()=>setSheet(null),keepPace=v=>{store("titan2Pace",""+v);setPace(v)};
   const modes=["beginner","medium","advanced"].filter(k=>k!=="advanced"||wide());
   const sheetView=()=>{
     const k=sheet.k;
@@ -495,6 +532,7 @@ function App(){
       solo&&Seg(tr("Difficulté","Difficulty"),f.level,v=>setF({...f,level:v}),[[0,tr("Facile","Easy")],[1,tr("Difficile","Hard")]]),
       solo&&Switch(tr("Deux bots s’affrontent","Two bots play each other"),f.duel,()=>setF({...f,duel:!f.duel})),
       auto?h("p",{className:"soft"},tr("Vous regardez la partie du côté du Bot 1. Ouvrez le menu pour faire une pause.","You watch the game from Bot 1’s side. Open the menu to pause.")):null,
+      solo&&[Pace(pace,keepPace),h("p",{key:"pace",className:"soft"},pace?tr("Chaque action reste affichée ce temps-là. Touchez la carte pour passer plus vite. Modifiable en cours de partie.","Each action stays on the screen for that long. Tap the map to go faster. You can change it during the game."):tr("Rien n’avance sans vous : touchez la carte ou OK après chaque action.","Nothing moves on without you: tap the map or OK after each action."))],
       Player(0,f,setF,auto?"Bot 1":tr("Vous","You"),auto?h("b",null,"Bot 1"):h("label",{className:"field-row"},h("span",null,tr("Votre nom","Your name")),h("input",{value:f.a,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.a.trim(),onChange:e=>setF({...f,a:e.target.value})}))),
       Player(1,f,setF,auto?"Bot 2":solo?"Bot":tr("Adversaire","Opponent"),solo?h("b",null,auto?"Bot 2":"Bot"):h("label",{className:"field-row"},h("span",null,tr("Adversaire","Opponent")),h("input",{value:f.b,maxLength:12,required:true,"aria-invalid":!!f.bad&&!f.b.trim(),onChange:e=>setF({...f,b:e.target.value})}))),f.bad&&lack&&h("p",{className:"bad",role:"alert"},!f.a.trim()?tr("Entrez votre nom.","Enter your name."):tr("Entrez le nom de votre adversaire.","Enter your opponent’s name.")),
       !auto&&[Seg(tr("Ripostes","Strikes back"),f.back?1:0,v=>setF({...f,back:v}),[[1,tr("Automatiques","Automatic")],[0,tr("À la main","By hand")]]),h("p",{key:"backs",className:"soft"},f.back?tr("Le jeu choisit la meilleure cible pour chaque riposte.","The game picks the best target for each strike back."):tr("Après l’attaque, chaque joueur choisit qui ses créatures frappent en retour.","After an attack, each player chooses whom their creatures strike back."))],
@@ -514,7 +552,7 @@ function App(){
     if(k==="moving")return h(Sheet,{title:tr("Guide de mouvement","Movement guide"),close:shut,big:true},h(Moving));
     if(k==="terrain")return h(Sheet,{title:tr("Terrain : ","Land: ")+nm(b.land),close:shut},kinds.map(x=>h("p",{key:x},h("b",null,hzName(x))," — ",hzText(x),NATIVE[x]&&x!=="volcano"?" "+tr("Natifs : ","Natives: ")+NATIVE[x].map(nm).join(", ")+".":"")));
     if(k==="log")return h(Sheet,{title:tr("Dernières actions","Latest actions"),close:shut},h("p",{className:"soft"},tr("Les deux derniers tours. La plus récente est en haut.","The last two rounds. The most recent is at the top.")),rounds(g).map(r=>h("section",{key:r.n,className:"feed"},h("h3",{className:"round-line"},tr("Tour ","Round ")+r.n),r.l.map((e,i)=>h(Said,{key:i,e,seat,brief:1})))));
-    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),h(Volume,{label:tr("Musique","Music"),kind:"music"}),h(Volume,{label:tr("Effets sonores","Sound effects"),kind:"fx"}),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you.")));
+    if(k==="settings")return h(Sheet,{title:tr("Configurations","Settings"),close:shut},Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),h(Volume,{label:tr("Musique","Music"),kind:"music"}),h(Volume,{label:tr("Combats","Battles"),kind:"fight"}),h(Volume,{label:"Interface",kind:"ui"}),!home&&!!g.bot&&!tuto&&Pace(pace,keepPace),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you.")));
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
@@ -531,7 +569,7 @@ function App(){
       item(tr("Guide de combat","Battle guide"),()=>setSheet({k:"fighting"}),"fight"),
       !over&&h("hr",{key:"b"}),
       b&&!wait&&item(tr("Abandonner ce combat","Concede this battle"),()=>giveBattle("yield"),"fight"),
-      !over&&(!live||synced)&&item(tr("Abandonner la partie","Give up the game"),giveUp,"flag")));
+      !over&&(!live||synced)&&item(tr("Quitter la partie","Leave the game"),giveUp,"flag")));
   };
 
   // splitting: two groups, tap a creature to send it to the other one
@@ -551,7 +589,7 @@ function App(){
     h("header",{className:"top"},h("button",{className:"x",onClick:()=>open({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b?tr("Combat ","Battle ")+b.round+"/"+lastRound(g):tr("Tour ","Round ")+round,h("small",null,b?nm(b.land):truce?tr("Trêve","Truce"):"")),chip(1-seat)),
     h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[b?["fighting","fight",tr("Combat","Battle")]:["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,onClick:()=>open({k})},Icon(icon),t)),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>open({k:"log"})},Icon("log"))),
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
-    h("main",{className:"stage",onClickCapture:touch},crew,b?h(Field,{g,sel:hitting?hitting[0]:busy?-1:unit,look:b.u[hitting?hitting[1]:look],moves:busy?[]:moves,aims:busy?[]:aims,hot:busy?[]:hot,ready:busy?()=>false:canAct,tap:tapHex}):h(MapView,{points:acting?[acting.at]:w?[w.h,...Object.keys(P).map(Number)]:[],draw:style=>h(World,{g,P,cur,ready:moving,tap,spot:acting,aimed,style})}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
+    h("main",{className:"stage",onClickCapture:touch},crew,b?h(Field,{g,sel:hitting?hitting[0]:busy?-1:unit,look:walker||b.u[hitting?hitting[1]:look],from:walker?scene.from:null,moves:busy?[]:moves,aims:busy?[]:aims,hot:busy?[]:hot,ready:busy?()=>false:canAct,tap:tapHex}):h(MapView,{points:acting?[acting.at]:w?[w.h,...Object.keys(P).map(Number)]:[],draw:style=>h(World,{g,P,cur,ready:moving,tap,spot:acting,aimed,style})}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
     dock,cutting,asking&&todo.pop&&ask1,play1&&scene.pop&&play1,sheet&&!sum&&!(busy&&ending)&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
     tuto&&h(Coach,{key:"coach"+step,step:tuto,aside,go:nextStep,end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }
