@@ -163,3 +163,34 @@ svg text{text-anchor:middle;pointer-events:none;font-family:var(--body);font-wei
 }
 /* the ways in, around the battle board */
 .gate{pointer-events:none}.gate .sill{fill:none;stroke-width:5;stroke-linecap:round}.gate .in{stroke:#1d1012;stroke-width:1}.gate text{font-size:11px;font-weight:700;text-anchor:middle}.gate.shut .sill{stroke-width:3;opacity:.6}
+
+/* ---- floating interface, on trial (switch in the settings, `titan2Float`): computers only. The map takes the whole screen, everything else floats over it.
+   To drop it: remove this block, and `float`, `near` and `help` in app.js */
+@media(min-width:900px){
+  .game.dock-float{--grow:1;--glass:color-mix(in srgb,var(--panel) 93%,transparent);grid-template:minmax(0,1fr)/minmax(0,1fr)}
+  .dock-float .stage{grid-area:1/1;padding:0}.dock-float .map{padding:58px 118px 152px}.dock-float .zoom{right:12px;bottom:12px}
+  .dock-float>.steps{position:absolute;z-index:3;top:12px;left:50%;translate:-50%;width:400px;padding:6px 12px 0;border:1px solid var(--line);border-radius:14px;background:var(--glass)}.dock-float>.steps li{padding-bottom:6px;font-size:13.5px}
+  .dock-float .net{position:absolute;z-index:3;top:56px;left:50%;translate:-50%;padding:4px 14px;border-radius:14px}
+  /* top left: the menu, the help, the latest actions, the round */
+  .dock-float .top .x,.dock-float .help,.dock-float .guides button{position:absolute;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--glass);color:var(--gold)}
+  .dock-float .top .x{top:12px;left:12px}.dock-float .help{z-index:4;top:12px;left:62px;font:700 21px var(--title)}
+  .dock-float .round{position:absolute;grid-area:auto;top:20px;left:164px;background:var(--glass)}
+  .dock-float .guides{display:block;z-index:4;top:12px;left:112px;right:auto;bottom:auto}.dock-float .guides .only{top:0;left:0}
+  .dock-float .guides button:not(.only){display:none}.dock-float .guides.open button:not(.only){display:flex;align-items:center;gap:10px;left:-50px;width:190px;padding:0 13px;border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 6px 20px #000a}
+  .dock-float .guides button:not(.only)::after{content:attr(title);font-size:15px}.dock-float .guides button:nth-child(1){top:50px}.dock-float .guides button:nth-child(2){top:97px}.dock-float .guides button:nth-child(3){top:144px}
+  /* right: each player above their warbands */
+  .dock-float .side{grid-area:1/1;place-self:start end;grid-template-columns:auto;justify-items:end;margin:0;padding:12px 12px 12px 4px}
+  .dock-float .side .chip{flex-direction:row-reverse}.dock-float .side .chip b{margin:0 7px 0 0}.dock-float .crew>div{justify-items:end;direction:rtl}.dock-float .crew button{direction:ltr;background:var(--glass)}
+  /* the card of the actions: at the bottom, next to the land just tapped (.near, placed by app.js), or on the left of a battle.
+     It must not be positioned nor moved with translate: the timer, at the very top of the screen, would follow it */
+  .dock-float .dock{grid-area:1/1;z-index:2;place-self:end center;margin-bottom:12px;width:max-content;min-width:400px;max-width:min(940px,calc(100% - 270px));height:auto;max-height:calc(100% - 80px);flex-direction:row;align-items:center;gap:18px;padding:12px 16px 12px 14px;border:1px solid var(--line);border-left:6px solid var(--who);border-radius:18px;background:var(--glass);box-shadow:0 8px 34px #000b}
+  .dock-float .dock>.say{flex:0 1 auto;max-width:280px}.dock-float .dock>.scroll{flex:0 1 auto;min-width:0;max-height:220px}.dock-float .dock>.scroll:empty{display:none}.dock-float .dock>.actions{width:236px;margin-left:auto}
+  .dock-float .dock .scene.box{overflow:visible;flex-direction:row;align-items:center;gap:20px}.dock-float .box .body{min-width:330px;max-height:240px;padding-block:5px}.dock-float .box .row{width:220px;flex-wrap:wrap}.dock-float .box .row .main{flex:1 0 60%}.dock-float .box .row .quiet{flex:1 0 auto}
+  .dock-float .dock .timer{top:0}
+  .dock-float .dock.near{place-self:start;width:392px;min-width:0;margin-bottom:0;flex-direction:column;align-items:stretch;gap:10px;transition:margin .18s}.dock-float .near>.say{max-width:none}.dock-float .near>.actions{width:auto;margin:0}
+  /* a battle: the board as high as the screen, the card on its left */
+  .dock-float .arena{top:58px;left:calc(50% + 105px);height:calc(100% - 70px);max-width:calc(100% - 454px)}.dock-float .terrain{left:auto;right:12px;bottom:12px}
+  .dock-float.in-battle .dock{place-self:end start;margin:0 0 12px 12px;width:304px;min-width:0;min-height:236px;flex-direction:column;align-items:stretch;gap:10px}
+  .dock-float.in-battle .dock>.say{max-width:none}.dock-float.in-battle .dock>.scroll{flex:1 1 auto;max-height:none}.dock-float.in-battle .dock>.actions{width:auto;margin:0}
+  .dock-float.in-battle .scene.box{flex-direction:column;align-items:stretch}.dock-float.in-battle .box .body{min-width:0;max-height:none}.dock-float.in-battle .box .row{width:100%}
+}

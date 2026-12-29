@@ -246,6 +246,9 @@ function App(){
   // computers: the panel of the actions under the map (0) or on its right (1), and its size in both places
   const[desk,setDesk]=useState(()=>!!globalThis.matchMedia&&matchMedia("(min-width:900px)").matches),[side,setSide]=useState(()=>store("titan2Side")==="1"?1:0),[dockAt,setDockAt]=useState(()=>[+store("titan2Tall")||0,+store("titan2Wide")||0]);
   useEffect(()=>{const m=matchMedia("(min-width:900px)"),f=()=>setDesk(m.matches);m.addEventListener("change",f);return()=>m.removeEventListener("change",f)},[]);
+  // an interface on trial, computers only, off by default: the map takes the whole screen and everything floats over it (.dock-float)
+  const[floating,setFloating]=useState(()=>store("titan2Float")==="1"),[help,setHelp]=useState(false),float=desk&&floating,card=useRef(null);
+  useEffect(()=>{if(!help)return;const f=e=>{if(!e.target.closest(".help,.guides"))setHelp(false)};document.addEventListener("pointerdown",f);return()=>document.removeEventListener("pointerdown",f)},[help]);
   const size=desk?dockSize(side,dockAt[side]):0,resize=v=>{store(side?"titan2Wide":"titan2Tall",""+v);setDockAt(o=>o.map((x,i)=>i===side?v:x))};
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
   const wire=useRef(null),before=useRef(null),hist=useRef([]);
@@ -550,9 +553,20 @@ function App(){
   const wait1=tuto||(todo&&todo.still)?0:pause,ask1=asking&&h(Scene,{key:todo.id,s:todo.s,flat:!todo.pop,seat,pause:wait1,auto:wait1,ok:todo.ok,tool:todo.tool,later:todo.later||[],note:tuto&&tuto.pop?tuto.x():undefined});
   const inPanel=play1&&!scene.pop?play1:sum?h(Scene,{key:"sum"+g.t,s:{k:"told",g,l:sheet.l,o:1-seat,title:tr("Son tour","Their turn")},flat:1,seat,pause:0,ok:()=>setSheet(null)}):asking&&!todo.pop?ask1:null;
   const whose=inPanel?inPanel===play1?ownerOf(scene):sum?1-seat:ownerOf(todo.s):over?g.win:me,band=COL[whose]||COL[me];
-  const dock=h("section",{className:"dock",style:{"--who":band}},!desk&&steps,inPanel||[h("div",{key:"say"+(b?[b.phase,b.striker,me].join("."):""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(aimed!==null?peek:strip||foe),aimed===null&&news),h("div",{key:"actions",className:"actions"},main)]);
+  // floating interface: what a land gives is shown next to that land, off the other lands in reach
+  const near=float&&!b&&aimed!==null&&!busy&&!asking;
+  useEffect(()=>{
+    const e=card.current;if(!e||!near)return;let last="";
+    const put=()=>{
+      const land=document.querySelector(".goal.aimed");if(!land)return;const box=x=>x.getBoundingClientRect(),r=box(land),now=[r.left,r.top,r.width,e.offsetWidth,e.offsetHeight,innerWidth,innerHeight].map(Math.round)+"";if(now===last)return;last=now;
+      const avoid=[...[...document.querySelectorAll(".goal:not(.aimed)")].map(x=>[x,3]),...[...document.querySelectorAll(".side button,.side .chip,.steps,.help,.zoom")].map(x=>[x,6])].map(([x,weight])=>{const q=box(x);return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}}),[x,y]=tutoPlace(r,[e.offsetWidth,e.offsetHeight],innerWidth,innerHeight,avoid);
+      e.style.marginLeft=x+"px";e.style.marginTop=y+"px";
+    };
+    put();const t=setInterval(put,120);return()=>{clearInterval(t);e.style.marginLeft=e.style.marginTop=""};
+  },[near,aimed]);
+  const dock=h("section",{ref:card,className:"dock"+(near?" near":""),style:{"--who":band}},!desk&&steps,inPanel||[h("div",{key:"say"+(b?[b.phase,b.striker,me].join("."):""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(aimed!==null?peek:strip||foe),aimed===null&&news),h("div",{key:"actions",className:"actions"},main)]);
   // the map while a box is open: a tap moves on once the result is there, or closes the box to play by hand
-  const touch=e=>{if(e.target.closest(".zoom,.guides"))return;if(busy){e.stopPropagation();if(skip.current)skip.current()}else if(asking&&!todo.pop){if(tuto&&tuto.pop)e.stopPropagation();else hide(todo.id)}};
+  const touch=e=>{if(e.target.closest(".zoom,.guides,.help"))return;if(busy){e.stopPropagation();if(skip.current)skip.current()}else if(asking&&!todo.pop){if(tuto&&tuto.pop)e.stopPropagation();else hide(todo.id)}};
   const hitting=scene&&scene.k==="hit"&&b&&scene.e[12],acting=spotOf(g,scene);
 
   // ---- sheets
@@ -588,7 +602,7 @@ function App(){
     // three pages, one at a time: everything stays in sight on a phone, without scrolling
     if(k==="settings"){const page=sheet.page||0;return h(Sheet,{title:tr("Configurations","Settings"),close:shut},
       h("div",{key:"tabs",className:"tabs",role:"tablist"},[["gear",tr("Globale","General")],["die",tr("Jeu","Game")],["sound",tr("Son","Sound")]].map(([icon,t],i)=>h("button",{key:i,role:"tab","aria-selected":page===i,className:page===i?"on":"",onClick:()=>setSheet({k:"settings",page:i})},Icon(icon),t))),
-      h("div",{key:page,className:"page",role:"tabpanel"},page===0?[Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),desk&&Seg(tr("Panneau des actions","Action panel"),side,v=>{store("titan2Side",""+v);setSide(v)},[[0,tr("En bas","Bottom")],[1,tr("À droite","Right")]])]
+      h("div",{key:page,className:"page",role:"tabpanel"},page===0?[Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),desk&&Switch(tr("Interface flottante (à l’essai)","Floating interface (on trial)"),floating,()=>{store("titan2Float",floating?null:"1");setFloating(!floating)}),desk&&!floating&&Seg(tr("Panneau des actions","Action panel"),side,v=>{store("titan2Side",""+v);setSide(v)},[[0,tr("En bas","Bottom")],[1,tr("À droite","Right")]])]
       :page===1?[!home&&!!g.bot&&!tuto&&Pace(pace,keepPace),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{key:"note",className:"soft"},tr("Après ce délai, l’action proposée se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you."))]
       :[h(Track,{key:"track"}),h(Volume,{key:"music",label:tr("Musique","Music"),kind:"music"}),h(Volume,{key:"fight",label:tr("Combats","Battles"),kind:"fight"}),h(Volume,{key:"ui",label:"Interface",kind:"ui"})]));}
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
@@ -624,15 +638,16 @@ function App(){
   const chip=o=>h("div",{key:o,className:"chip"+(!over&&me===o?" on":""),style:{"--who":COL[o]},title:g.n[o]+tr(" : "," : ")+g.s[o]+" points"},h("span",null,g.n[o]),h("i",{"aria-hidden":true},initials(g.n[o])),h("b",null,g.s[o]));
   const fightName=b&&tr("Combat ","Battle ")+b.round+"/"+lastRound(g);
   const round=Math.floor(g.t/2)+1,truce=g.t<2*g.cfg.truce;
-  return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")+(side?" dock-side":" dock-below"),style:desk?dockStyle(side,size):undefined},
-    desk&&steps,desk&&h(Grip,{key:"grip"+side,side,size,set:resize}),
+  return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")+(float?" dock-float":side?" dock-side":" dock-below"),style:desk&&!float?dockStyle(side,size):undefined},
+    desk&&steps,desk&&!float&&h(Grip,{key:"grip"+side,side,size,set:resize}),
     // on computers a column on the left: the game, then each player above their warbands. On phones a thin bar, then a row of warbands
-    h("aside",{className:"side"},h("header",{className:"top"},h("button",{className:"x",onClick:()=>open({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b&&h("span",{className:"fight-round"},fightName,h("small",null,nm(b.land))),h("span",{className:"game-round"},tr("Tour ","Round ")+round,h("small",null,truce?tr("Trêve","Truce"):""))),chip(1-seat)),crew),
+    h("aside",{className:"side"},h("header",{className:"top"},h("button",{className:"x",onClick:()=>open({k:"menu"}),"aria-label":"Menu",title:"Menu"},Icon(float?"gear":"menu")),chip(seat),h("div",{className:"round"},b&&h("span",{className:"fight-round"},fightName,h("small",null,nm(b.land))),h("span",{className:"game-round"},tr("Tour ","Round ")+round,h("small",null,truce?tr("Trêve","Truce"):""))),chip(1-seat)),crew),
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
     h("main",{className:"stage",onClickCapture:touch},h(MapView,{points:b?[g.w[b.a],g.w[b.d]].filter(Boolean).map(x=>x.h):acting?[acting.at]:w?[w.h,...Object.keys(P).map(Number)]:[],draw:style=>h(World,{g,P,cur,ready:moving,tap,spot:b?null:acting,aimed,style})}),
       // the battle: a window over the map on computers, the whole place on phones
       b&&h("div",{className:"arena"},h("h2",null,Icon("fight"),fightName," · ",nm(b.land)),h(Field,{g,sel:hitting?hitting[0]:busy?-1:unit,look:walker||b.u[hitting?hitting[1]:look],from:walker?scene.from:null,moves:busy?[]:moves,aims:busy?[]:aims,hot:busy?[]:hot,ready:busy?()=>false:canAct,tap:tapHex}),kinds.length>0&&h("button",{className:"terrain",onClick:()=>setSheet({k:"terrain"})},tr("Effets du terrain","Terrain effects"))),
-      h("nav",{className:"guides","aria-label":tr("Guides","Guides")},[b?["fighting","fight",tr("Combat","Battle")]:["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,title:t,"aria-label":t,onClick:()=>open({k})},Icon(icon))),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>open({k:"log"})},Icon("log")))),
+      float&&h("button",{key:"help",className:"help",title:tr("Aide","Help"),"aria-label":tr("Aide","Help"),"aria-expanded":help,onClick:()=>setHelp(!help)},"?"),
+      h("nav",{className:"guides"+(help||(tuto&&/^\.guides button/.test(tuto.at||""))?" open":""),"aria-label":tr("Guides","Guides"),onClick:()=>setHelp(false)},[b?["fighting","fight",tr("Combat","Battle")]:["moving","foot",tr("Mouvement","Movement")],["creatures","dragon",tr("Créatures","Creatures")],["recruiting","recruit",tr("Recrutement","Recruiting")]].map(([k,icon,t])=>h("button",{key:k,title:t,"aria-label":t,onClick:()=>open({k})},Icon(icon))),h("button",{key:"log",className:"only",title:tr("Dernières actions","Latest actions"),"aria-label":tr("Dernières actions","Latest actions"),onClick:()=>open({k:"log"})},Icon("log")))),
     dock,cutting,asking&&todo.pop&&ask1,play1&&scene.pop&&play1,sheet&&!sum&&!(busy&&ending)&&h(React.Fragment,{key:sheet.k+(sheet.n||"")},sheetView()),
     tuto&&h(Coach,{key:"coach"+step,step:tuto,aside,go:nextStep,end:after.current?Btn(tr("Commencer ma partie","Start my game"),()=>endTuto(),"main"):[Btn(tr("Jouer contre un bot","Play against a bot"),()=>endTuto({vs:"bot"}),"main","bot"),Btn(tr("Accueil","Home"),()=>endTuto(),"quiet")]}));
 }

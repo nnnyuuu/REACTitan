@@ -74,7 +74,9 @@ function MapView({points,draw}){
     };requestAnimationFrame(step);
   };
   useEffect(()=>{
-    const e=el.current,size=()=>setBox(o=>o&&o[0]===e.offsetWidth&&o[1]===e.offsetHeight?o:[e.offsetWidth,e.offsetHeight]);size();
+    const e=el.current,size=()=>{
+      // the padding of the frame is what floats over the map: the whole map fits inside, and goes under it once enlarged
+      const c=getComputedStyle(e),l=[e.offsetWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),e.offsetHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)];setBox(o=>o&&o[0]===l[0]&&o[1]===l[1]?o:l)};size();
     const watch=new ResizeObserver(size);watch.observe(e);let from=null;
     const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
     const start=v=>{if(glide.current){glide.current=null;zoomTo(now.current.z,0,0)}from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
@@ -99,7 +101,7 @@ function MapView({points,draw}){
       return lo>=at&&hi<=at+size?at:(hi-lo<=size?(lo+hi)/2:l[0])-size/2});
     e.scrollTo({left:aim[0],top:aim[1],behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
   },[points+"",fit>0,MAP]);
-  const by=k=>()=>box&&glideTo(k,box[0]/2,box[1]/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
+  const by=k=>()=>box&&glideTo(k,el.current.clientWidth/2,el.current.clientHeight/2),key=(sign,label,k,end)=>h("button",{key:sign,"aria-label":label,title:label,disabled:end,onClick:by(k)},sign);
   return h("div",{className:"map-view"},h("div",{ref:el,className:"map"},draw(box?{width:W*fit*z,height:H*fit*z}:{width:"100%",height:"100%"})),
     h("div",{className:"zoom"},key("−",tr("Voir plus de carte","Zoom out"),.8,z<=1.01),key("+",tr("Agrandir la carte","Zoom in"),1.25,z>=2.99)));
 }
