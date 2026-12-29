@@ -73,7 +73,7 @@ function fresh(cfg,names,opts={}){
   setMap(cfg.size);
   const side=Math.random()<.5?1:0,p=Math.random()<.5?1:0,s=Math.floor(Math.random()*10);
   const c=["titan","angel",...BASE,...(cfg.start===8?BASE:cfg.start===6?["ogre"]:[])];
-  return{v:VERSION,cfg,n:[...names],t:0,p,ph:0,roll:0,s:[0,0],win:null,b:null,...opts,log:[["start",names[p],p]],
+  return{v:VERSION,id:Math.random().toString(36).slice(2,12),cfg,n:[...names],t:0,p,ph:0,roll:0,s:[0,0],win:null,b:null,...opts,log:[["start",names[p],p]],
     w:[0,1].map(o=>({o,sym:(s+o*3)%10,h:(cfg.size===BIG?[0,3]:[1,13])[o^side],raw:cfg.lax?0:1,c:[...c]}))};
 }
 // Turn phases (g.ph): 0 split then roll, 1 move, 2 fight, 3 recruit
