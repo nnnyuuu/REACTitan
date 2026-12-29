@@ -54,7 +54,7 @@ const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
 // zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
 function MapView({points,draw}){
   const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
-  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);now.current={fit,z,W,H};
   // x, y: the point of the frame that stays still
   const zoomTo=(v,x,y)=>{
     const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;

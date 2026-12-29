@@ -212,6 +212,21 @@ function theirTurn(g){
 }
 // the angels won with the points of a battle, from its "win" event: one every 100 points, an archangel every 500
 function wonAngels(g,e){const n=Math.floor((g.s[e[5]]-e[2])/100);return[...Array(e[4]||0)].map((_,i)=>(n+i+1)%5?"angel":"archangel")}
+// computers: the line between the map and the panel of the actions, under the map or on its right (side). Dragged to change the size, a click goes from small to large and back
+const DOCK={least:[150,320],usual:[160,400],large:[270,560]},dockSize=(side,v)=>Math.round(Math.max(DOCK.least[side],Math.min(side?innerWidth*.5:innerHeight*.55,v||DOCK.usual[side])));
+// what is in the panel grows with it, but less, so that there is also more room
+const dockStyle=(side,v)=>({"--dock":v+"px","--grow":+(1+Math.max(0,Math.min(1,v/DOCK.usual[side]-1))*.55).toFixed(3)});
+function Grip({side,size,set}){
+  const from=useRef(null),put=e=>dockSize(side,side?innerWidth-e.clientX:innerHeight-e.clientY),flip=()=>set(size>DOCK.usual[side]+20?dockSize(side,0):dockSize(side,DOCK.large[side]));
+  // while it is dragged only the style changes, the screen is drawn again at the end
+  const move=e=>{const f=from.current;if(!f)return;if(!f.moved&&Math.hypot(e.clientX-f.x,e.clientY-f.y)<5)return;f.moved=true;const s=dockStyle(side,put(e));for(const k in s)e.currentTarget.parentNode.style.setProperty(k,s[k])};
+  const t=tr("Glissez pour changer la taille du panneau, cliquez pour l’agrandir ou le réduire","Drag to resize the panel, click to make it larger or smaller");
+  return h("div",{className:"grip",role:"separator",tabIndex:0,title:t,"aria-label":t,"aria-orientation":side?"vertical":"horizontal","aria-valuenow":size,
+    onPointerDown:e=>{if(e.button)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);from.current={x:e.clientX,y:e.clientY}},onPointerMove:move,
+    onPointerUp:e=>{const f=from.current;from.current=null;if(f)f.moved?set(put(e)):flip()},onPointerCancel:()=>{const f=from.current;from.current=null;if(f&&f.moved)set(size,true)},
+    onKeyDown:e=>{const d={ArrowUp:1,ArrowLeft:1,ArrowDown:-1,ArrowRight:-1}[e.key];if(d){e.preventDefault();set(dockSize(side,size+d*20))}else if(e.key==="Enter"){e.preventDefault();flip()}}});
+}
+
 function Sheet({title,close,big,children,foot}){
   const box=useRef(null);
   useEffect(()=>{const was=document.activeElement;box.current&&box.current.focus();const k=e=>{if(e.key==="Escape"&&close)close()};addEventListener("keydown",k);return()=>{removeEventListener("keydown",k);was&&was.focus&&was.focus()}},[]);
@@ -228,6 +243,10 @@ function App(){
   const[f,setF]=useState(()=>({mode:"beginner",level:0,a:store("titan2Name")||"",b:"",duel:false,learn:true,back:1,col:[0,1]})),[step,setStep]=useState(0),[look,setLook]=useState(null);
   const[aim,setAim]=useState(null);// the land tapped once: [turn, warband, land]
   const[scenes,setScenes]=useState([]),[off,setOff]=useState([]),[choice,setChoice]=useState(["",0]),[pause,setPause]=useState(()=>+(store("titan2Pause")||10)),[pace,setPace]=useState(()=>{const v=store("titan2Pace");return v===null||v===undefined||isNaN(+v)?2:+v}),last=useRef(null),skip=useRef(null);last.current=now;
+  // computers: the panel of the actions under the map (0) or on its right (1), and its size in both places
+  const[desk,setDesk]=useState(()=>!!globalThis.matchMedia&&matchMedia("(min-width:900px)").matches),[side,setSide]=useState(()=>store("titan2Side")==="1"?1:0),[dockAt,setDockAt]=useState(()=>[+store("titan2Tall")||0,+store("titan2Wide")||0]);
+  useEffect(()=>{const m=matchMedia("(min-width:900px)"),f=()=>setDesk(m.matches);m.addEventListener("change",f);return()=>m.removeEventListener("change",f)},[]);
+  const size=desk?dockSize(side,dockAt[side]):0,resize=v=>{store(side?"titan2Wide":"titan2Tall",""+v);setDockAt(o=>o.map((x,i)=>i===side?v:x))};
   const g=scenes.length?scenes[0].g:now;// the game on the screen: late by the scenes still to show
   const wire=useRef(null),before=useRef(null),hist=useRef([]);
   const tuto=session&&session.type==="tuto"&&!home?TUTO[step]:null;
@@ -531,7 +550,7 @@ function App(){
   const wait1=tuto||(todo&&todo.still)?0:pause,ask1=asking&&h(Scene,{key:todo.id,s:todo.s,flat:!todo.pop,seat,pause:wait1,auto:wait1,ok:todo.ok,tool:todo.tool,later:todo.later||[],note:tuto&&tuto.pop?tuto.x():undefined});
   const inPanel=play1&&!scene.pop?play1:sum?h(Scene,{key:"sum"+g.t,s:{k:"told",g,l:sheet.l,o:1-seat,title:tr("Son tour","Their turn")},flat:1,seat,pause:0,ok:()=>setSheet(null)}):asking&&!todo.pop?ask1:null;
   const whose=inPanel?inPanel===play1?ownerOf(scene):sum?1-seat:ownerOf(todo.s):over?g.win:me,band=COL[whose]||COL[me];
-  const dock=h("section",{className:"dock",style:{"--who":band}},steps,inPanel||[h("div",{key:"say"+(b?[b.phase,b.striker,me].join("."):""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(aimed!==null?peek:strip||foe),aimed===null&&news),h("div",{key:"actions",className:"actions"},main)]);
+  const dock=h("section",{className:"dock",style:{"--who":band}},!desk&&steps,inPanel||[h("div",{key:"say"+(b?[b.phase,b.striker,me].join("."):""),className:"say"+(b&&!wait?" turn":"")},h("h2",null,title),text&&h("p",null,text)),h("div",{key:"scroll",className:"scroll"},lines,enter,about,offers,none,calls,!(offers&&offers.length)&&(aimed!==null?peek:strip||foe),aimed===null&&news),h("div",{key:"actions",className:"actions"},main)]);
   // the map while a box is open: a tap moves on once the result is there, or closes the box to play by hand
   const touch=e=>{if(e.target.closest(".zoom,.guides"))return;if(busy){e.stopPropagation();if(skip.current)skip.current()}else if(asking&&!todo.pop){if(tuto&&tuto.pop)e.stopPropagation();else hide(todo.id)}};
   const hitting=scene&&scene.k==="hit"&&b&&scene.e[12],acting=spotOf(g,scene);
@@ -569,8 +588,8 @@ function App(){
     // three pages, one at a time: everything stays in sight on a phone, without scrolling
     if(k==="settings"){const page=sheet.page||0;return h(Sheet,{title:tr("Configurations","Settings"),close:shut},
       h("div",{key:"tabs",className:"tabs",role:"tablist"},[["gear",tr("Globale","General")],["die",tr("Jeu","Game")],["sound",tr("Son","Sound")]].map(([icon,t],i)=>h("button",{key:i,role:"tab","aria-selected":page===i,className:page===i?"on":"",onClick:()=>setSheet({k:"settings",page:i})},Icon(icon),t))),
-      h("div",{key:page,className:"page",role:"tabpanel"},page===0?[Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]])]
-      :page===1?[!home&&!!g.bot&&!tuto&&Pace(pace,keepPace),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{key:"note",className:"soft"},tr("Après ce délai, l’action proposée en bas se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered at the bottom is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you."))]
+      h("div",{key:page,className:"page",role:"tabpanel"},page===0?[Seg(tr("Langue","Language"),lang,setLang,[["fr","Français"],["en","English"]]),Seg(tr("Créatures","Creatures"),pack[0]===2?2:1,v=>{if(v===2&&!pics.current)return setSheet({k:"nopics"});store("titan2Drawn",v===1?"1":null);paint()},[[2,tr("Images","Pictures")],[1,tr("Dessins","Drawings")]]),desk&&Seg(tr("Panneau des actions","Action panel"),side,v=>{store("titan2Side",""+v);setSide(v)},[[0,tr("En bas","Bottom")],[1,tr("À droite","Right")]])]
+      :page===1?[!home&&!!g.bot&&!tuto&&Pace(pace,keepPace),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{key:"note",className:"soft"},tr("Après ce délai, l’action proposée se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you."))]
       :[h(Track,{key:"track"}),h(Volume,{key:"music",label:tr("Musique","Music"),kind:"music"}),h(Volume,{key:"fight",label:tr("Combats","Battles"),kind:"fight"}),h(Volume,{key:"ui",label:"Interface",kind:"ui"})]));}
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
     if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
@@ -605,7 +624,8 @@ function App(){
   const chip=o=>h("div",{key:o,className:"chip"+(!over&&me===o?" on":""),style:{"--who":COL[o]},title:g.n[o]+tr(" : "," : ")+g.s[o]+" points"},h("span",null,g.n[o]),h("i",{"aria-hidden":true},initials(g.n[o])),h("b",null,g.s[o]));
   const fightName=b&&tr("Combat ","Battle ")+b.round+"/"+lastRound(g);
   const round=Math.floor(g.t/2)+1,truce=g.t<2*g.cfg.truce;
-  return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")},
+  return h("div",{className:"game"+(b?" in-battle":"")+(g.cfg.size===BIG?" original":"")+(side?" dock-side":" dock-below"),style:desk?dockStyle(side,size):undefined},
+    desk&&steps,desk&&h(Grip,{key:"grip"+side,side,size,set:resize}),
     // on computers a column on the left: the game, then each player above their warbands. On phones a thin bar, then a row of warbands
     h("aside",{className:"side"},h("header",{className:"top"},h("button",{className:"x",onClick:()=>open({k:"menu"}),"aria-label":"Menu"},Icon("menu")),chip(seat),h("div",{className:"round"},b&&h("span",{className:"fight-round"},fightName,h("small",null,nm(b.land))),h("span",{className:"game-round"},tr("Tour ","Round ")+round,h("small",null,truce?tr("Trêve","Truce"):""))),chip(1-seat)),crew),
     live&&net!=="ok"&&h("div",{className:"net "+net,role:"status"},({off:tr("Connexion… vos coups partiront au retour du réseau.","Connecting… your moves will be sent when the network is back."),deny:tr("La base de données refuse l’accès.","The database refuses access."),gone:tr("Partie introuvable. Elle vient peut-être d’une autre version.","Game not found. It may come from another version.")})[net]),
