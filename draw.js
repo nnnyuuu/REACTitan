@@ -54,10 +54,10 @@ const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"
 // Size of the drawing of the map
 const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
 // The map in its own frame: it scrolls, or is dragged with the mouse, and zooms with two fingers, the wheel or the buttons. Nothing else on the screen moves.
-// zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
+// zoom 1: the whole map. By default it fills the height of the frame, up to 1.6 on phones. points: lands to keep in sight, the first one matters most
 function MapView({points,draw}){
   const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
-  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.3,Math.max(1,box[1]/H/fit)):1);const glide=useRef(null);now.current={fit,z:glide.current?now.current.z:z,W,H};
+  const fit=box?Math.min(box[0]/W,box[1]/H):0,z=zoom||(box&&!wide()?Math.min(1.6,Math.max(1,box[1]/H/fit)):1);const glide=useRef(null);now.current={fit,z:glide.current?now.current.z:z,W,H};
   // x, y: the point of the frame that stays still. live: only the picture changes, the screen is drawn again once the zoom is over
   const zoomTo=(v,x,y,live)=>{
     const e=el.current,s=e&&e.querySelector("svg"),n=now.current;if(!s||!n.fit)return;
@@ -166,7 +166,7 @@ function Field({g,sel,look,from,moves,aims,hot,ready,tap}){
       h("g",{transform:`translate(${x},${y})`,opacity:go?.5:1},k&&Ground(k),sides&&Object.entries(sides).filter(([,m])=>shown(b,m)).map(([d,m])=>Side(m,+d))),
       u&&h("g",{className:"unit"+(u===main?" cur":u===look?" look":"")+(ready(u)?" ready":"")+(left?"":" dead")},(u===main||u===look)&&[26,22].map((r,i)=>h("rect",{key:i,x:x-r,y:y-r-2,width:2*r,height:2*r+4,rx:r-12,className:"aura"})),h("rect",{className:"card",x:x-18,y:y-21,width:36,height:41,rx:6,stroke:COL[g.w[u.s?b.d:b.a].o]}),ART[u.n]?h("image",{href:ART[u.n],x:x-13.5,y:y-20,width:27,height:27}):h("text",{x,y:y-3,className:"nick"},nm(u.n).slice(0,6)),
         // like the cards: health on the left (left/full once hurt), skill on the right
-        h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":"")},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1])))}),
+        h("text",{x:x-15,y:y+16,className:"life"+(left<full?" hurt":""),style:left<full&&full>9?{fontSize:8.5}:undefined},left<full?left+"/"+full:full),h("text",{x:x+15,y:y+16,className:"skill"},C[u.n][1])))}),
     h(Gates,{key:"gates",g}),
     // numbers to roll, above everything
     b.u[sel]&&aims.map((u,i)=>{const[x,y]=place(u.at,30),o=odds(g,b.u[sel],u);return h("g",{key:"need"+i,className:"need"},h("rect",{x:x-14,y:y-34,width:28,height:17,rx:8.5}),h("text",{x,y:y-21.5},o.num+(o.num<6?"+":"")))}));
