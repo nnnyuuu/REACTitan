@@ -85,12 +85,16 @@ const mustLearn=()=>!!store("titan2Learn");
 const packKey=()=>store("titan2Pack");
 const part=(key,i)=>api(key+i.toString(16).padStart(2,"0"));
 const shrink=src=>new Promise((ok,no)=>{const m=new Image();m.onerror=no;m.onload=()=>{const c=document.createElement("canvas");c.width=c.height=260;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#f4e8c8";x.fillRect(0,0,260,260);x.drawImage(m,0,0,260,260);ok(c.toDataURL("image/jpeg",.82))};m.src=src});
-async function sharePack(pack){
-  const o={};for(const k of Object.keys(pack))o[k]=pack[k].startsWith("data:")?await shrink(pack[k]):pack[k];
-  const text=JSON.stringify(o),size=19000,n=Math.ceil(text.length/size),key=newCode().slice(0,38);
-  await Promise.all([...Array(n).keys()].map(async i=>{const q=await fetch(part(key,i),{method:"PUT",body:JSON.stringify({r:1,s:(i?"":n+"|")+text.slice(i*size,(i+1)*size)})});if(!q.ok)throw q.status}));
+// The database may be emptied at any time: a device that has the pictures puts them back under the same key (keepPack in app.js), so that old links work again.
+// The first part goes last: when it is there, all the others are. Only the owner's computer has pictures to reduce.
+async function sharePack(pack,key=newCode().slice(0,38)){
+  const o={};for(const k of Object.keys(pack))o[k]=LOCAL&&pack[k].startsWith("data:")?await shrink(pack[k]):pack[k];
+  const text=JSON.stringify(o),size=19000,n=Math.ceil(text.length/size);
+  const send=async i=>{const old=await fetch(part(key,i)).then(q=>q.json()),q=await fetch(part(key,i),{method:"PUT",body:JSON.stringify({r:(old?old.r:0)+1,s:(i?"":n+"|")+text.slice(i*size,(i+1)*size)})});if(!q.ok)throw q.status};
+  await Promise.all([...Array(n-1).keys()].map(i=>send(i+1)));await send(0);
   store("titan2Pack",key);
 }
+const packThere=key=>fetch(part(key,0)+"?shallow=true").then(q=>{if(!q.ok)throw q.status;return q.json()}).then(x=>!!x);
 async function fetchPack(key){
   const get=async i=>{const q=await fetch(part(key,i));if(!q.ok)throw q.status;return(await q.json()).s};
   const first=await get(0),cut=first.indexOf("|"),n=+first.slice(0,cut);

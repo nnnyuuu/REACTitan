@@ -254,9 +254,17 @@ function App(){
   const paint=()=>{Object.keys(ART).forEach(n=>delete ART[n]);[...Object.keys(C),...Object.keys(T)].forEach(n=>ART[n]="art/"+n+".svg");const real=pics.current&&!store("titan2Drawn");if(real)Object.assign(ART,pics.current);setPack(k=>[real?2:1,k[1]+1])};
   const usePack=p=>{pics.current=p;paint()};
   const fetching=useRef(null);
-  const gotKey=key=>{if(!key||key===packKey()||fetching.current===key)return;fetching.current=key;return fetchPack(key).then(usePack).finally(()=>{fetching.current=null})};
-  const getPack=()=>{const m=PACKLINK.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname+location.search);const k=gotKey(m[1]);if(k)k.catch(()=>setSheet({k:"lost"}))};
-  useEffect(()=>{usePack(null);localPack().then(p=>p||loadPack()).then(p=>p&&usePack(p));getPack()},[]);
+  // pictures that do not come never stop the game, and no window says so: it goes on with the drawings, keeps the key and tries again at the next opening
+  const loaded=useRef(null);
+  const gotKey=async key=>{
+    await loaded.current;if(!key||fetching.current===key||(key===packKey()&&pics.current))return;
+    fetching.current=key;
+    try{usePack(await fetchPack(key))}catch(e){if(!pics.current)store("titan2Pack",key)}finally{fetching.current=null}
+  };
+  const getPack=async()=>{const m=PACKLINK.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname+location.search);await gotKey(m[1])};
+  // at each opening: get the pictures still missing here, or put them back in the database if it was emptied
+  const keepPack=async()=>{await loaded.current;const key=packKey();if(!key)return;if(!pics.current)return gotKey(key);if(!await packThere(key))await sharePack(pics.current,key)};
+  useEffect(()=>{usePack(null);loaded.current=localPack().then(p=>p||loadPack()).then(p=>p&&usePack(p));getPack().then(keepPack).catch(()=>{})},[]);
   useEffect(()=>{const fn=()=>{learnLink();getPack();const l=fromHash();if(mustLearn())return startTuto(l&&{live:1});if(l){clear();setSession({...l,at:Date.now()});setHome(false);setSheet(null)}};addEventListener("hashchange",fn);return()=>removeEventListener("hashchange",fn)},[]);
 
   const practice=!!session&&session.type==="practice";// one battle, never saved
@@ -269,7 +277,7 @@ function App(){
   useEffect(()=>{
     if(!live)return;setSynced(false);setNet("off");
     wire.current=connect(session.code,(x,first)=>{
-      const pics=gotKey(x.pk);if(pics)pics.catch(()=>{});
+      gotKey(x.pk);
       keepResult(x);
       if(x.quit){forget(session.code);if(first){clear();setSession(null);setHome(true);return setSheet({k:"ended",n:[x.n[1-x.win],x.n[x.win]]})}}
       const prev=last.current;last.current=x;
@@ -347,7 +355,7 @@ function App(){
   // ---- tutorial
   const startTuto=next=>{after.current=next||null;clear();setStep(0);setSession({type:"tuto"});set(tutoGame(store("titan2Name")||tr("Joueur","Player")));setHome(false);setSheet(null)};
   const endTuto=next=>{store("titan2Learn",null);store("titan2Learned","1");const w=after.current||next;after.current=null;clear();setStep(0);setSheet(null);if(w&&w.live&&savedLive()){setHome(false);const l=savedLive();setSession({...l,type:"live"});return}setSession(null);setHome(true);if(w&&w.vs)setSheet({k:"new",vs:w.vs})};
-  const held=!!tuto&&(scenes.length>0||!!sheet&&["menu","settings","ask"].includes(sheet.k)),aside=held||(!!tuto&&!!tuto.pop&&!sheet&&!parting);// the tutorial waits behind these windows
+  const held=!!tuto&&(scenes.length>0||!!sheet&&!["report","log"].includes(sheet.k)),aside=held||(!!tuto&&!!tuto.pop&&!sheet&&!parting);// the tutorial waits behind every window that is not its own: it would block the buttons that close it
   const quitTuto=()=>setSheet({k:"ask",title:tr("Quitter le tutoriel ?","Leave the tutorial?"),text:tr("Vous pourrez le refaire quand vous voulez, depuis l’accueil.","You can do it again whenever you like, from the home page."),yes:tr("Quitter","Leave"),go:()=>endTuto()});
   const nextStep=()=>{if(tuto.clear){pick(null);setOpened(null)}setStep(step+1)};
   useEffect(()=>{
@@ -637,7 +645,6 @@ function App(){
       :page===1?[!home&&!!g.bot&&!tuto&&Pace(pace,keepPace),Seg(tr("Jouer pour moi après","Act for me after"),pause,v=>{store("titan2Pause",v===0?"0":""+v);setPause(v)},[[3,"3 s"],[5,"5 s"],[10,"10 s"],[0,tr("Jamais","Never")]]),h("p",{key:"note",className:"soft"},tr("Après ce délai, l’action proposée se fait toute seule. « Jamais » : rien ne se fait sans vous. Touchez la carte pour arrêter le délai. Au début de votre tour, rien ne presse : le jeu vous attend.","After this time the action offered is done by itself. “Never”: nothing happens without you. Tap the map to stop the clock. At the start of your turn there is no rush: the game waits for you."))]
       :[h(Track,{key:"track"}),h(Volume,{key:"music",label:tr("Musique","Music"),kind:"music"}),h(Volume,{key:"fight",label:tr("Combats","Battles"),kind:"fight"}),h(Volume,{key:"ui",label:"Interface",kind:"ui"})]));}
     if(k==="nopics")return h(Sheet,{title:tr("Images pas encore reçues","Pictures not received yet"),close:()=>setSheet({k:"settings"}),foot:Btn(tr("Fermer","Close"),()=>setSheet({k:"settings"}),"main")},h("p",null,tr("Cet appareil n’a que les dessins. Il recevra les images en ouvrant le lien d’une partie créée sur un appareil qui les a déjà, puis il les gardera.","This device only has the drawings. It gets the pictures by opening the link of a game made on a device that has them, then keeps them.")));
-    if(k==="lost")return h(Sheet,{title:tr("Images non reçues","Pictures not received"),close:shut},h("p",null,tr("Vérifiez la connexion, puis ouvrez le lien à nouveau.","Check the connection, then open the link again.")));
     const item=(t,go,icon)=>Btn(t,go,"row",icon);
     if(tuto)return h(Sheet,{title:"Menu",close:shut},h("nav",null,item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),h("hr",{key:"a"}),item(tr("Quitter le tutoriel","Leave the tutorial"),quitTuto,"flag")));
     if(practice)return h(Sheet,{title:"Menu",close:shut},h("nav",null,!desk&&item(tr("Guide de combat","Battle guide"),()=>setSheet({k:"fighting"}),"fight"),!desk&&item(tr("Guide des créatures","Creature guide"),()=>setSheet({k:"creatures"}),"dragon"),item(tr("Configurations","Settings"),()=>setSheet({k:"settings"}),"gear"),h("hr",{key:"a"}),item(tr("Autre combat","Another battle"),startPractice,"undo"),item(tr("Quitter l’entraînement","Leave practice"),endPractice,"flag")));
