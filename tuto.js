@@ -106,7 +106,7 @@ function Coach({step,aside,go,end}){
       const e=el(),win=e&&e.closest(".sheet");if(!e||(win&&tries++<15&&win.getAnimations&&win.getAnimations().some(x=>x.playState!=="finished"))){last="";return setBox(null)}
       const r=e.getBoundingClientRect(),W=innerWidth,H=innerHeight,now=[r.left,r.top,r.width,r.height,W,H].map(Math.round)+"";
       if(now!==last){last=now;return setBox(null)}
-      const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides"),menu=document.querySelector(".top"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
+      const b=bubble.current,home=e.closest(".sheet,.dock,.stage,.guides,.crew"),menu=document.querySelector(W>=900?".side":".top"),rect=(x,weight)=>{const q=x.getBoundingClientRect();return{left:q.left,right:q.right,top:q.top,bottom:q.bottom,weight}};
       const at=b?tutoPlace(r,[b.offsetWidth,b.offsetHeight],W,H,[home&&!(W>=900&&home.matches(".stage"))&&rect(home,2),menu&&rect(menu,1)].filter(Boolean)):null;
       const next=[r.left,r.top,r.width,r.height,...(at||[])].map(Math.round);
       setBox(o=>o&&o+""===next+""?o:next);

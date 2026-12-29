@@ -2,7 +2,7 @@
 const h=React.createElement,{useState,useEffect,useRef}=React;
 const ART={};
 const ICON={
-  log:"M3 4H6V7H3ZM8.500 4.300H21V6.700H8.500ZM3 10.500H6V13.500H3ZM8.500 10.800H21V13.200H8.500ZM3 17H6V20H3ZM8.500 17.300H21V19.700H8.500Z",learn:"M12 3L23.500 9 12 15 0.500 9ZM5 13.200L12 16.900 19 13.200V18Q12 23 5 18Z",gear:"M10 1H14L14.700 4.200 16.900 5.100 19.700 3.400 22 6.900 20 9.300 20.300 12 23 14 21.300 17.600 18 17.300 16.200 19 16 22.500H12.200L10.800 19.600 8.300 18.900 5.300 20.500 2.600 17.500 4.200 14.600 3.600 12.200 1 10.500 2.400 6.700 5.700 6.700 7.500 4.700ZM12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z",
+  log:"M3 4H6V7H3ZM8.500 4.300H21V6.700H8.500ZM3 10.500H6V13.500H3ZM8.500 10.800H21V13.200H8.500ZM3 17H6V20H3ZM8.500 17.300H21V19.700H8.500Z",learn:"M12 3L23.500 9 12 15 0.500 9ZM5 13.200L12 16.900 19 13.200V18Q12 23 5 18Z",die:"M5 2H19Q22 2 22 5V19Q22 22 19 22H5Q2 22 2 19V5Q2 2 5 2ZM5.6 7.5A1.9 1.9 0 1 0 9.4 7.5A1.9 1.9 0 1 0 5.6 7.5ZM10.1 12A1.9 1.9 0 1 0 13.9 12A1.9 1.9 0 1 0 10.1 12ZM14.6 16.5A1.9 1.9 0 1 0 18.4 16.5A1.9 1.9 0 1 0 14.6 16.5Z",sound:"M2 9H6L12 4V20L6 15H2ZM14.500 8.200Q18 12 14.500 15.800L16 17.200Q20.700 12 16 6.800ZM17.600 5.200Q23 12 17.600 18.800L19.100 20.200Q25.500 12 19.100 3.800Z",gear:"M10 1H14L14.700 4.200 16.900 5.100 19.700 3.400 22 6.900 20 9.300 20.300 12 23 14 21.300 17.600 18 17.300 16.200 19 16 22.500H12.200L10.800 19.600 8.300 18.900 5.300 20.500 2.600 17.500 4.200 14.600 3.600 12.200 1 10.500 2.400 6.700 5.700 6.700 7.500 4.700ZM12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z",
   home:"M12 2L23 11.500 21.300 13.300 20 12.200V22H14V15H10V22H4V12.200L2.700 13.300 1 11.500Z",flag:"M4 2H6.500V3H21L17.500 8.500 21 14H6.500V22H4Z",
   foot:"M9.5 12.6C9.8 15.6 8 16.6 8.4 19.6C8.7 23.2 3.8 23.4 3.8 19.8C3.8 17 2.3 15.6 2.5 13C2.8 10 9.2 9.6 9.5 12.6ZM6.95 8.3A1.55 1.8 0 1 0 10.05 8.3A1.55 1.8 0 1 0 6.95 8.3ZM4.45 8.2A1.05 1.25 0 1 0 6.55 8.2A1.05 1.25 0 1 0 4.45 8.2ZM2.35 9.2A0.95 1.1 0 1 0 4.25 9.2A0.95 1.1 0 1 0 2.35 9.2ZM14.3 7.2C14 10.2 15.8 11.2 15.4 14.2C15.1 17.8 20 18 20 14.4C20 11.6 21.5 10.2 21.3 7.6C21 4.6 14.6 4.2 14.3 7.2ZM13.75 2.9A1.55 1.8 0 1 0 16.85 2.9A1.55 1.8 0 1 0 13.75 2.9ZM17.25 2.8A1.05 1.25 0 1 0 19.35 2.8A1.05 1.25 0 1 0 17.25 2.8ZM19.55 3.8A0.95 1.1 0 1 0 21.45 3.8A0.95 1.1 0 1 0 19.55 3.8Z",dragon:"M2 23C1.500 15 4 9.500 9 7.500L3.500 2 12.500 5.500 12 1 16.500 6.300C19.500 7 22 9.500 23.500 13L21.800 15.500 14.500 14.800 21 17.300 18.500 19.500C15.500 19.800 13 19.300 11.300 18.200C10.500 19.800 10.800 21.500 11.800 23ZM14.300 9.300L15.200 11.600 18.300 11Z",recruit:"M9 2A4.500 4.500 0 1 0 9 11A4.500 4.500 0 1 0 9 2ZM1 22Q1 13 9 13Q17 13 17 22ZM17.500 4H20V7.500H23.500V10H20V13.500H17.500V10H14.500V7.500H17.500Z",
   menu:"M3 5H21V7.5H3ZM3 10.8H21V13.3H3ZM3 16.5H21V19H3Z",close:"M5 3.5L12 10.5 19 3.5 20.5 5 13.5 12 20.5 19 19 20.5 12 13.5 5 20.5 3.5 19 10.5 12 3.5 5Z",
@@ -50,7 +50,7 @@ const ink=k=>["jungle","marsh","hills","swamp","mountains"].includes(k)?"#fff":"
 
 // Size of the drawing of the map
 const mapSize=()=>MAP===BIG?[1060,950]:[696,490];
-// The map in its own frame: it scrolls, and zooms with two fingers, ctrl + wheel or the buttons. Nothing else on the screen moves.
+// The map in its own frame: it scrolls, or is dragged with the mouse, and zooms with two fingers, the wheel or the buttons. Nothing else on the screen moves.
 // zoom 1: the whole map. By default it fills the height of the frame, up to 1.3. points: lands to keep in sight, the first one matters most
 function MapView({points,draw}){
   const el=useRef(null),now=useRef({}),[box,setBox]=useState(null),[zoom,setZoom]=useState(()=>+store("titan2Zoom")||0),[W,H]=mapSize();
@@ -67,9 +67,16 @@ function MapView({points,draw}){
     const watch=new ResizeObserver(size);watch.observe(e);let from=null;
     const two=t=>{const q=e.getBoundingClientRect();return[Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),(t[0].clientX+t[1].clientX)/2-q.left,(t[0].clientY+t[1].clientY)/2-q.top]};
     const start=v=>{from=v.touches.length===2?[two(v.touches)[0],now.current.z]:null},move=v=>{if(!from||v.touches.length!==2)return;v.preventDefault();const[d,x,y]=two(v.touches);zoomTo(from[1]*d/from[0],x,y)};
-    const wheel=v=>{if(!v.ctrlKey)return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY/300),v.clientX-q.left,v.clientY-q.top)};
+    // a sideways gesture on a touchpad still scrolls
+    const wheel=v=>{if(!v.ctrlKey&&Math.abs(v.deltaX)>Math.abs(v.deltaY))return;v.preventDefault();const q=e.getBoundingClientRect();zoomTo(now.current.z*Math.exp(-v.deltaY*(v.deltaMode?33:1)/(v.ctrlKey?300:650)),v.clientX-q.left,v.clientY-q.top)};
+    // dragged with the mouse, since the wheel zooms; the click at the end of a drag is not a tap on a land
+    let grab=null,slid=false;
+    const down=v=>{slid=false;if(v.pointerType==="mouse"&&v.button===0)grab=[v.clientX,v.clientY,e.scrollLeft,e.scrollTop]};
+    const drag=v=>{if(!grab)return;if(!(v.buttons&1)){grab=null;return}const x=v.clientX-grab[0],y=v.clientY-grab[1];if(!slid&&Math.hypot(x,y)<6)return;slid=true;e.scrollLeft=grab[2]-x;e.scrollTop=grab[3]-y};
+    const up=()=>{grab=null},click=v=>{if(slid&&e.contains(v.target)){v.stopPropagation();v.preventDefault()}slid=false};
+    e.addEventListener("pointerdown",down);addEventListener("pointermove",drag);addEventListener("pointerup",up);addEventListener("click",click,true);
     e.addEventListener("touchstart",start,{passive:true});e.addEventListener("touchmove",move,{passive:false});e.addEventListener("wheel",wheel,{passive:false});
-    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel)};
+    return()=>{watch.disconnect();e.removeEventListener("touchstart",start);e.removeEventListener("touchmove",move);e.removeEventListener("wheel",wheel);e.removeEventListener("pointerdown",down);removeEventListener("pointermove",drag);removeEventListener("pointerup",up);removeEventListener("click",click,true)};
   },[]);
   // follow what matters: the chosen warband and the lands it can reach, or the place where the other side acts
   useEffect(()=>{
