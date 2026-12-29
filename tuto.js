@@ -3,7 +3,7 @@
 // first: the text comes in a popup of its own; after OK only the frame stays. For targets in tall windows, which a bubble would hide.
 // free: the same popup, then the player does it alone, with nothing blocked, until (until) is true.
 // pop steps are shown by the window of the main action (todo in app.js), with their text (x) in it.
-// band: the warband whose creatures are shown, in the floating interface.
+// band: the warband whose creatures are shown, on computers.
 // auto steps are played for the bot; wait steps show nothing. It uses the real rules and screens: nothing here is a copy of the game.
 // In the battle the player rolls well and the bot badly, whatever is played.
 function tutoDice(g,fn){
